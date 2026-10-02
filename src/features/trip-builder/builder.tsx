@@ -188,6 +188,7 @@ function Builder({
   const [country, setCountry] = useState(initialCountry),
     [search, setSearch] = useState("");
   const [catalogPage, setCatalogPage] = useState(1);
+  const [selectedCity, setSelectedCity] = useState("");
   const [impact, setImpact] = useState<{
       label: string;
       delta: number;
@@ -782,7 +783,13 @@ function Builder({
                         Relaxed: up to 2 visits · Balanced: 3 · Fast: 4
                       </p>
                     </div>
-                    <ItineraryPanel trip={trip} />
+                    <ItineraryPanel
+                      trip={trip}
+                      onSelectCity={(id) => {
+                        setSelectedCity(id);
+                        setTab("map");
+                      }}
+                    />
                   </>
                 )}
                 {tab === "map" && (
@@ -795,7 +802,11 @@ function Builder({
                         </p>
                       </div>
                     </div>
-                    <RouteMap trip={trip} />
+                    <RouteMap
+                      trip={trip}
+                      selectedCity={selectedCity}
+                      onSelectCity={setSelectedCity}
+                    />
                   </>
                 )}
                 {tab === "budget" && <BudgetDetail trip={trip} />}

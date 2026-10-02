@@ -8,6 +8,7 @@ import { CityCard, RouteCard } from "@/components/ui";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
 import { money } from "@/lib/currency";
 import { regionById } from "@/data/regions";
+import { DestinationMap } from "@/features/maps/destination-map";
 export async function generateStaticParams() {
   await loadCatalog();
   return countries.map((country) => ({ country: country.id }));
@@ -83,6 +84,16 @@ export default async function CountryPage({
         </span>
         <span>{country.currency} locally · estimates in BRL</span>
       </div>
+      <DestinationMap
+        title={`Cities across ${country.name}`}
+        points={localCities.map((city) => ({
+          id: city.id,
+          name: city.name,
+          latitude: city.latitude,
+          longitude: city.longitude,
+          country: country.name,
+        }))}
+      />
       <section className="section compact-section">
         <div className="section-heading">
           <div>

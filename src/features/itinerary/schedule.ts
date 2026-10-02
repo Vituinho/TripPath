@@ -9,6 +9,7 @@ export interface ItineraryEvent {
 export interface ItineraryDay {
   day: number;
   city: string;
+  cityId: string;
   date?: string;
   events: ItineraryEvent[];
 }
@@ -89,6 +90,7 @@ export function generateItinerary(trip: Trip): {
       days.push({
         day: days.length + 1,
         city: cityById[destination.cityId].name,
+        cityId: destination.cityId,
         date: date?.toISOString().slice(0, 10),
         events,
       });

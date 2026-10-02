@@ -13,6 +13,8 @@ import { money } from "@/lib/currency";
 import { priceLabels } from "@/types/catalog";
 import { styles } from "@/types/trip";
 import { costLabels } from "@/features/budget/cost-engine";
+import { DestinationMap } from "@/features/maps/destination-map";
+import { validCoordinates } from "@/features/maps/geometry";
 export async function generateStaticParams() {
   await loadCatalog();
   return cities.map((c) => ({ city: c.slug }));
@@ -68,6 +70,27 @@ export default async function CityPage({
         <span>Local currency: {city.currency} · estimates in BRL</span>
         <span>{city.tags.join(" · ")}</span>
       </div>
+      <DestinationMap
+        title={`Find your way around ${city.name}`}
+        points={[
+          {
+            id: city.id,
+            name: city.name,
+            latitude: city.latitude,
+            longitude: city.longitude,
+            country: country.name,
+          },
+          ...places
+            .filter(validCoordinates)
+            .map((place) => ({
+              id: place.id,
+              name: place.name,
+              latitude: place.latitude!,
+              longitude: place.longitude!,
+              kind: "attraction" as const,
+            })),
+        ]}
+      />
       <section className="section compact-section">
         <div className="section-heading">
           <div>

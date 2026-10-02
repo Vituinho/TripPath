@@ -102,7 +102,13 @@ export function Overview({ trip }: { trip: Trip }) {
     </>
   );
 }
-export function ItineraryPanel({ trip }: { trip: Trip }) {
+export function ItineraryPanel({
+  trip,
+  onSelectCity,
+}: {
+  trip: Trip;
+  onSelectCity?: (id: string) => void;
+}) {
   const schedule = generateItinerary(trip);
   return (
     <>
@@ -124,6 +130,14 @@ export function ItineraryPanel({ trip }: { trip: Trip }) {
             Day {day.day} · {day.city}
             <span>{day.date ?? "Dates are flexible"}</span>
           </h3>
+          {onSelectCity && (
+            <button
+              className="text-link map-itinerary-link"
+              onClick={() => onSelectCity(day.cityId)}
+            >
+              View {day.city} on map →
+            </button>
+          )}
           {day.events.map((event, index) => (
             <div className="itinerary-event" key={`${event.name}-${index}`}>
               <time>{event.time}</time>

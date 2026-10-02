@@ -1,13 +1,138 @@
 @import "tailwindcss";
 
-.autosave-status { font-size: 11px; color: var(--muted); }
-.autosave-status.saved { color: var(--brand); }
-.autosave-status.failed { color: var(--danger); }
-.catalog-mode { margin: 0; padding: 8px 20px; text-align: center; background: #fff2d8; color: #694e20; font-size: 12px; }
-.loading-skeletons { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-.skeleton-card { height: 280px; background: linear-gradient(100deg, var(--surface) 30%, var(--border) 50%, var(--surface) 70%); background-size: 250% 100%; animation: skeleton-wave 2s linear infinite; }
-@keyframes skeleton-wave { to { background-position: -250% 0; } }
-@media (prefers-reduced-motion: reduce) { .skeleton-card { animation: none; } }
+.interactive-map,
+.map-loading {
+  width: 100%;
+  height: 420px;
+  min-height: 300px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: #e5e8dd;
+  isolation: isolate;
+  z-index: 0;
+}
+.map-loading {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.trip-map-pin {
+  background: none;
+  border: 0;
+}
+.trip-map-pin span {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #24573f;
+  color: white;
+  border: 3px solid #fffdf5;
+  box-shadow: 0 2px 8px #0003;
+  font:
+    700 12px Arial,
+    sans-serif;
+}
+.trip-map-pin.selected span {
+  background: #b9623c;
+  transform: scale(1.15);
+}
+.map-stop-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+}
+.map-stop-list button.selected {
+  background: var(--brand);
+  color: white;
+}
+.map-credit {
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.map-credit a {
+  text-decoration: underline;
+}
+.map-itinerary-link {
+  margin: -6px 0 14px;
+  font-size: 11px;
+}
+.leaflet-container {
+  font-family: inherit;
+}
+.leaflet-container img {
+  max-width: none;
+}
+.leaflet-popup-content p {
+  margin: 6px 0 0;
+}
+@media (max-width: 600px) {
+  .interactive-map,
+  .map-loading {
+    height: 330px;
+  }
+  .route-map-panel .section-subheading {
+    align-items: start;
+    gap: 12px;
+  }
+  .map-stop-list .chip {
+    font-size: 11px;
+  }
+  .builder-top-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.autosave-status {
+  font-size: 11px;
+  color: var(--muted);
+}
+.autosave-status.saved {
+  color: var(--brand);
+}
+.autosave-status.failed {
+  color: var(--danger);
+}
+.catalog-mode {
+  margin: 0;
+  padding: 8px 20px;
+  text-align: center;
+  background: #fff2d8;
+  color: #694e20;
+  font-size: 12px;
+}
+.loading-skeletons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+.skeleton-card {
+  height: 280px;
+  background: linear-gradient(
+    100deg,
+    var(--surface) 30%,
+    var(--border) 50%,
+    var(--surface) 70%
+  );
+  background-size: 250% 100%;
+  animation: skeleton-wave 2s linear infinite;
+}
+@keyframes skeleton-wave {
+  to {
+    background-position: -250% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-card {
+    animation: none;
+  }
+}
 
 :root {
   --bg: #fcfbf7;
