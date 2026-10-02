@@ -1,3 +1,4 @@
+import { loadCatalog } from "@/services/catalog-repository";
 import { routeTemplates, cityById, countryById } from "@/data/travel";
 import {
   parseDiscovery,
@@ -17,6 +18,7 @@ export default async function RoutesPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await loadCatalog();
   const q = parseDiscovery(await searchParams),
     intent = searchIntent(q.q),
     region = q.region || intent.region;

@@ -7,5 +7,5 @@ export default defineConfig([
   {
     rules: { "@next/next/no-img-element": "off" },
   },
-  globalIgnores([".next/**", "src/generated/**", "next-env.d.ts"]),
+  globalIgnores([".next/**", ".local/**", "src/generated/**", "next-env.d.ts"]),
 ]);

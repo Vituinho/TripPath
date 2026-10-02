@@ -5,7 +5,9 @@ import { priceLevels, priceLabels } from "@/types/catalog";
 import { parseDiscovery, queryCatalog } from "./catalog-query";
 import { BudgetInputs, DiscoveryCard } from "./components";
 import { defaultPreferences } from "./estimates";
-export function HomeDiscovery() {
+import { loadCatalog, getCities } from "@/services/catalog-repository";
+export async function HomeDiscovery() {
+  await loadCatalog();
   const affordable = parseDiscovery({
       budget: "5000",
       affordable: "1",
@@ -22,6 +24,13 @@ export function HomeDiscovery() {
       style: "Premium",
       sort: "total-desc",
     });
+  await getCities(
+    [affordable, international, premium].flatMap((query) =>
+      queryCatalog(query)
+        .rows.slice(0, 3)
+        .map((row) => row.city.id),
+    ),
+  );
   return (
     <>
       <section className="container section">

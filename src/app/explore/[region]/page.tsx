@@ -1,3 +1,4 @@
+import { loadCatalog, getCities } from "@/services/catalog-repository";
 import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +16,8 @@ import {
   Pagination,
   queryHref,
 } from "@/features/discovery/components";
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  await loadCatalog();
   return regions.map((r) => ({ region: r.id }));
 }
 export async function generateMetadata({
@@ -33,6 +35,7 @@ export default async function RegionPage({
   params: Promise<{ region: string }>;
   searchParams: Promise<SearchParams>;
 }) {
+  await loadCatalog();
   const { region: id } = await params;
   if (!Object.hasOwn(regionById, id)) notFound();
   const region = regionById[id],
@@ -71,6 +74,11 @@ export default async function RegionPage({
     routes = routeTemplates
       .filter((r) => r.cityIds.every((city) => cityById[city].regionId === id))
       .slice(0, 3);
+  await getCities(
+    [...result.rows, ...cheapest, ...popular, ...premium].map(
+      (row) => row.city.id,
+    ),
+  );
   const path = `/explore/${id}`;
   return (
     <div className="container page-content">

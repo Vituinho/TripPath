@@ -1,3 +1,4 @@
+import { loadCatalog, getCities } from "@/services/catalog-repository";
 import type { Metadata } from "next";
 import { cities } from "@/data/travel";
 import { regions } from "@/data/regions";
@@ -18,8 +19,10 @@ export default async function Explore({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await loadCatalog();
   const query = parseDiscovery(await searchParams),
     result = queryCatalog(query);
+  await getCities(result.rows.map((row) => row.city.id));
   return (
     <div className="container page-content">
       <div className="page-heading">

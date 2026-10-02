@@ -1,3 +1,4 @@
+import { loadCatalog, getCities } from "@/services/catalog-repository";
 import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,7 +13,8 @@ import { money } from "@/lib/currency";
 import { priceLabels } from "@/types/catalog";
 import { styles } from "@/types/trip";
 import { costLabels } from "@/features/budget/cost-engine";
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  await loadCatalog();
   return cities.map((c) => ({ city: c.slug }));
 }
 export async function generateMetadata({
@@ -20,6 +22,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ city: string }>;
 }) {
+  await loadCatalog();
   const { city } = await params;
   return { title: cityById[city]?.name ?? "Destination" };
 }
@@ -30,8 +33,10 @@ export default async function CityPage({
   params: Promise<{ city: string }>;
   searchParams: Promise<SearchParams>;
 }) {
+  await loadCatalog();
   const { city: id } = await params;
   if (!Object.hasOwn(cityById, id)) notFound();
+  await getCities([id]);
   const city = cityById[id],
     country = countryById[city.countryId],
     preferences = parseDiscovery(await searchParams),

@@ -1,3 +1,4 @@
+import { CatalogGate } from "@/features/trip-builder/catalog-gate";
 import { Suspense } from "react";
 import { CompareTrips } from "@/features/trip-builder/compare-trips";
 export const metadata = { title: "Compare trips" };
@@ -8,7 +9,9 @@ export default function ComparePage() {
         <div className="loading-state">Loading your possibilities…</div>
       }
     >
-      <CompareTrips />
+      <CatalogGate>
+        <CompareTrips />
+      </CatalogGate>
     </Suspense>
   );
 }

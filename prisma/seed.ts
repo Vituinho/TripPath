@@ -8,7 +8,7 @@ import {
   routeTemplates,
   seededRoutes,
   flightProfiles,
-} from "../src/data/travel";
+} from "../src/data/seed-catalog";
 import { regions } from "../src/data/regions";
 import type { Prisma } from "../src/generated/prisma/client";
 export async function seedCatalog() {

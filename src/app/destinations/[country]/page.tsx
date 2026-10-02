@@ -1,3 +1,4 @@
+import { loadCatalog, getCities } from "@/services/catalog-repository";
 import { TravelImage } from "@/components/travel-image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -7,7 +8,8 @@ import { CityCard, RouteCard } from "@/components/ui";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
 import { money } from "@/lib/currency";
 import { regionById } from "@/data/regions";
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  await loadCatalog();
   return countries.map((country) => ({ country: country.id }));
 }
 export async function generateMetadata({
@@ -15,6 +17,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ country: string }>;
 }) {
+  await loadCatalog();
   const { country } = await params;
   return { title: countryById[country]?.name ?? "Destination" };
 }
@@ -23,6 +26,7 @@ export default async function CountryPage({
 }: {
   params: Promise<{ country: string }>;
 }) {
+  await loadCatalog();
   const { country: id } = await params,
     country = countryById[id];
   if (!Object.hasOwn(countryById, id)) notFound();
@@ -32,6 +36,7 @@ export default async function CountryPage({
         localCities.some((city) => city.id === cityId),
       ),
     );
+  await getCities(localCities.map((city) => city.id));
   return (
     <div className="container page-content">
       <div className="country-hero">

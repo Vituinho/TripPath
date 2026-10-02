@@ -1,3 +1,4 @@
+import { loadCatalog, getCities } from "@/services/catalog-repository";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -20,6 +21,7 @@ export default async function PriceExplorer({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await loadCatalog();
   const params = await searchParams,
     query = parseDiscovery({
       ...params,
@@ -35,6 +37,7 @@ export default async function PriceExplorer({
     near = broader
       .filter((r) => r.low <= query.budget && r.high > query.budget)
       .slice(0, 3);
+  await getCities([...result.rows, ...near].map((row) => row.city.id));
   return (
     <div className="container page-content">
       <div className="page-heading">

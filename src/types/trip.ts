@@ -64,6 +64,8 @@ export interface Attraction {
   localTransport: number;
   category: Interest;
   rating: number;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 export interface TripDestination {
   cityId: string;

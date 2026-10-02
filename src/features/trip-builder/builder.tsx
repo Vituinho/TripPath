@@ -15,13 +15,7 @@ import {
   TrainFront,
   X,
 } from "lucide-react";
-import {
-  cities,
-  cityById,
-  countries,
-  countryById,
-  origins,
-} from "@/data/travel-core";
+import { cityById, countries, countryById, origins } from "@/data/travel-core";
 import { money, signedMoney } from "@/lib/currency";
 import {
   calculateTrip,
@@ -52,6 +46,7 @@ import {
 import { EmptyState } from "@/components/empty-state";
 import type { Trip, TripDestination } from "@/types/trip";
 import { useCityDetails } from "./use-city-details";
+import { fetchCatalog } from "./catalog-gate";
 import { styles } from "@/types/trip";
 const subscribeHydration = () => () => {};
 export function BuilderEntry({ id }: { id?: string }) {
@@ -260,18 +255,52 @@ function Builder({
       setSaving(false);
     }
   }
-  const matchingCities = cities.filter(
-    (city) =>
-      (country === "all" || city.countryId === country) &&
-      `${city.name} ${countryById[city.countryId].name} ${city.tags.join(" ")}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
-  const catalogPages = Math.max(1, Math.ceil(matchingCities.length / 12));
-  const visibleCities = matchingCities.slice(
-    (Math.min(catalogPage, catalogPages) - 1) * 12,
-    Math.min(catalogPage, catalogPages) * 12,
-  );
+  const selectedIds = trip.destinations
+    .map((destination) => destination.cityId)
+    .sort()
+    .join(",");
+  const [catalogResult, setCatalogResult] = useState<{
+    ids: string[];
+    pages: number;
+    key: string;
+  }>();
+  const [catalogError, setCatalogError] = useState("");
+  const catalogKey = `${country}|${search}|${catalogPage}|${selectedIds}`;
+  useEffect(() => {
+    if (tab !== "discover") return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchCatalog(
+        new URLSearchParams({
+          country,
+          q: search,
+          page: String(catalogPage),
+          ids: selectedIds,
+        }),
+        controller.signal,
+      )
+        .then((result) => {
+          setCatalogResult({
+            ids: result.visibleIds,
+            pages: result.pages,
+            key: catalogKey,
+          });
+          setCatalogError("");
+        })
+        .catch((error) => {
+          if (!controller.signal.aborted) setCatalogError(error.message);
+        });
+    }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [country, search, catalogPage, selectedIds, tab, catalogKey]);
+  const catalogPages = catalogResult?.pages ?? 1;
+  const visibleCities =
+    catalogResult?.key === catalogKey
+      ? catalogResult.ids.map((id) => cityById[id])
+      : [];
   const cityDetails = useCityDetails(
     visibleCities.map((c) => c.id),
     tab === "discover",
@@ -410,7 +439,15 @@ function Builder({
           );
         })}
       </div>
-      {!visibleCities.length && (
+      {catalogError && (
+        <p className="notice" role="alert">
+          {catalogError}
+        </p>
+      )}
+      {catalogResult?.key !== catalogKey && !catalogError && (
+        <div className="loading-state">Loading destinations…</div>
+      )}
+      {!visibleCities.length && catalogResult?.key === catalogKey && (
         <div className="notice">
           No destinations match. Try a different country or search.
         </div>

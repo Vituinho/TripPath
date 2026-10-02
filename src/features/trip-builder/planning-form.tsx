@@ -18,7 +18,7 @@ import { countries, cityById, origins } from "@/data/travel-core";
 import { photo } from "@/data/images";
 import { regions } from "@/data/regions";
 import { preferencesSchema, type PreferencesForm } from "@/lib/validation";
-import { generateSuggestions } from "./trip-factory";
+import { installCatalog, type CatalogSnapshot } from "@/data/travel-core";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { storeTrip } from "@/services/trip-storage";
 import { money } from "@/lib/currency";
@@ -34,6 +34,7 @@ export function PlanningForm() {
     [suggestions, setSuggestions] = useState<Trip[]>([]),
     [compareIds, setCompareIds] = useState<string[]>([]),
     [error, setError] = useState("");
+  const [generating, setGenerating] = useState(false);
   const {
     register,
     handleSubmit,
@@ -51,7 +52,7 @@ export function PlanningForm() {
       pace: "Balanced",
     },
   });
-  function submit(values: PreferencesForm) {
+  async function submit(values: PreferencesForm) {
     let days = values.days;
     if (values.startDate && values.endDate)
       days =
@@ -63,25 +64,38 @@ export function PlanningForm() {
       setError("Choose a trip between 3 and 30 days.");
       return;
     }
-    setSuggestions(
-      generateSuggestions(
-        {
-          origin: values.origin,
-          travelers: values.travelers,
-          budget: values.budget,
-          startDate: values.startDate,
-          style: values.style,
-          pace: values.pace,
+    setGenerating(true);
+    try {
+      const response = await fetch("/api/catalog/suggestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          preferences: values,
           interests: selectedInterests,
-        },
-        days,
-        selectedCountries.length
-          ? selectedCountries
-          : countries
-              .filter((c) => !region || c.regionId === region)
-              .map((c) => c.id),
-      ),
-    );
+          days,
+          countries: selectedCountries.length
+            ? selectedCountries
+            : countries
+                .filter((country) => !region || country.regionId === region)
+                .map((country) => country.id),
+        }),
+      });
+      if (!response.ok)
+        throw new Error("Suggestions could not be generated. Please retry.");
+      const result = (await response.json()) as {
+        trips: Trip[];
+        catalog: CatalogSnapshot;
+      };
+      installCatalog(result.catalog);
+      setSuggestions(result.trips);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Suggestions unavailable",
+      );
+      return;
+    } finally {
+      setGenerating(false);
+    }
     setCompareIds([]);
     setError("");
     requestAnimationFrame(() =>
@@ -279,6 +293,7 @@ export function PlanningForm() {
             className="button button-full"
             style={{ marginTop: 27 }}
             type="submit"
+            disabled={generating}
           >
             <Sparkles size={16} />
             Find my possible paths

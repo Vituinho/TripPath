@@ -26,6 +26,11 @@ test("client entry points never import the full rich global catalog", () => {
       resolve(root, "data/travel.ts"),
       "Rich catalog leaked into a client dependency",
     );
+    assert.notEqual(
+      file,
+      resolve(root, "data/seed-catalog.ts"),
+      "Catalog seeds leaked into a client dependency",
+    );
     const source = readFileSync(file, "utf8");
     for (const match of source.matchAll(
       /(?:from\s+|import\s*)["']([^"']+)["']/g,
@@ -47,18 +52,21 @@ test("client entry points never import the full rich global catalog", () => {
   entries.forEach(inspect);
   assert.ok(entries.length > 5);
 });
-test("rich catalog endpoint limits requests to currently visible city details", () => {
-  const response = GET(
+test("rich catalog endpoint limits requests to currently visible city details", async () => {
+  const response = await GET(
     new NextRequest("http://localhost/api/catalog/cities?ids=bangkok,hanoi"),
   );
   assert.equal(response.status, 200);
-  return response.json().then((body) => {
+  return response.json().then(async (body) => {
     assert.equal(body.cities.length, 2);
     assert.ok(body.cities[0].description);
     assert.ok(body.cities[0].attractions.length >= 3);
     assert.equal(
-      GET(new NextRequest("http://localhost/api/catalog/cities?ids=unknown"))
-        .status,
+      (
+        await GET(
+          new NextRequest("http://localhost/api/catalog/cities?ids=unknown"),
+        )
+      ).status,
       400,
     );
   });

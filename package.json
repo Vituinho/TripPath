@@ -3,16 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "data:generate": "tsx scripts/generate-travel-core.ts",
     "dev": "next dev --hostname 0.0.0.0",
-    "build": "tsx scripts/generate-travel-core.ts && prisma generate && next build",
+    "build": "prisma generate && next build",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --import ./tests/setup.ts --test tests/*.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.1",

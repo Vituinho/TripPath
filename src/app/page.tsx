@@ -1,3 +1,4 @@
+import { loadCatalog } from "@/services/catalog-repository";
 import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import {
@@ -18,7 +19,8 @@ import { calculateTrip } from "@/features/budget/cost-engine";
 import { templateTrip } from "@/features/trip-builder/trip-factory";
 import { money } from "@/lib/currency";
 import { HomeDiscovery } from "@/features/discovery/home-sections";
-export default function Home() {
+export default async function Home() {
+  await loadCatalog();
   const preview = calculateTrip(
     templateTrip("spanish-sun", { style: "Budget" }),
   );

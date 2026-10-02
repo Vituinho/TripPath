@@ -1,3 +1,4 @@
+import { CatalogGate } from "@/features/trip-builder/catalog-gate";
 import { Suspense } from "react";
 import { BuilderEntry } from "@/features/trip-builder/builder";
 export const metadata = { title: "Build your trip" };
@@ -6,7 +7,9 @@ export default function BuilderPage() {
     <Suspense
       fallback={<div className="loading-state">Getting your trip ready…</div>}
     >
-      <BuilderEntry />
+      <CatalogGate>
+        <BuilderEntry />
+      </CatalogGate>
     </Suspense>
   );
 }

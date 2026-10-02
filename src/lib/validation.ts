@@ -1,11 +1,9 @@
 import { z } from "zod";
-import { attractionById, cityById, origins } from "@/data/travel-core";
+import { attractionById, origins } from "@/data/travel-core";
 import { interests, styles } from "@/types/trip";
 export const destinationSchema = z
   .object({
-    cityId: z
-      .string()
-      .refine((id) => Object.hasOwn(cityById, id), "Unknown city"),
+    cityId: z.string().regex(/^[a-z0-9-]{1,80}$/, "Invalid city ID"),
     days: z.number().int().min(1).max(30),
     style: z.enum(styles),
     attractionIds: z.array(z.string()).max(30),
@@ -22,7 +20,9 @@ export const destinationSchema = z
       });
     if (
       destination.attractionIds.some(
-        (id) => attractionById[id]?.cityId !== destination.cityId,
+        (id) =>
+          Object.hasOwn(attractionById, id) &&
+          attractionById[id].cityId !== destination.cityId,
       )
     )
       ctx.addIssue({
