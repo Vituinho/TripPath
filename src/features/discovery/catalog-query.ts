@@ -129,17 +129,23 @@ export function queryCatalog(query: DiscoveryQuery) {
           intent.text.split(/\s+/).every((word) => haystack.includes(word)))
       );
     })
-    .map((city) => ({
-      city,
-      ...estimateCity(city.id, query),
-      longestDays:
-        query.sort === "longest-stay" ? longestStay(city.id, query) : undefined,
-    }))
+    .map((city) => {
+      const longestDays =
+        query.sort === "longest-stay" ? longestStay(city.id, query) : undefined;
+      return {
+        city,
+        ...estimateCity(city.id, { ...query, days: longestDays || query.days }),
+        longestDays,
+      };
+    })
     .filter(
       (row) =>
         (!query.levels.length || query.levels.includes(row.priceLevel)) &&
         (!intent.cheap || priceRank(row.priceLevel) <= 2) &&
-        (!query.onlyAffordable || row.high <= query.budget),
+        (!query.onlyAffordable ||
+          (query.sort === "longest-stay"
+            ? (row.longestDays ?? 0) > 0
+            : row.high <= query.budget)),
     );
   matches.sort((a, b) => {
     switch (query.sort) {

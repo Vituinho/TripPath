@@ -23,7 +23,7 @@ export function DiscoveryCard({
 }) {
   const { city } = row,
     country = countryById[city.countryId],
-    params = preferenceParams(preferences);
+    params = preferenceParams({ ...preferences, days: row.cost.days });
   return (
     <article className="city-card discovery-card">
       <Link
@@ -69,7 +69,7 @@ export function DiscoveryCard({
         </dl>
         <div className="discovery-total">
           <small>
-            {preferences.days} days · {preferences.travelers} traveler
+            {row.cost.days} days · {preferences.travelers} traveler
             {preferences.travelers > 1 ? "s" : ""} · flights included
           </small>
           <strong>
