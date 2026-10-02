@@ -1,50 +1,59 @@
 # TripPath
 
-Global travel discovery and planning: 117 cities, 48 countries, five regions, 354 attractions and 37 curated routes. Find destinations by total budget, daily spending, interests, origin and travel style, then customize your route with daily itineraries, budget optimization and comparison of up to three saved trips.
+Travel discovery and planning across 117 cities, 48 countries, five regions, 354 attractions and 37 routes. The existing planner, itineraries, budget finder, optimization and trip comparison use one cost engine.
 
-## Run locally
+## Local setup
 
-Node.js 22.12+ (Node.js 24 recommended).
+Use Node.js 22.12+ (24 recommended) and a running PostgreSQL database. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to your PostgreSQL connection string, then run:
 
 ```sh
 npm ci
 npm run db:generate
-npm run data:generate
+npm run db:deploy
+npm run db:seed
 npm run dev
 ```
 
-Open http://localhost:3000. No database or API key is required. Drafts and saved trips persist in browser localStorage; the UI reports storage or database sync failures. Theme preference also persists on the device.
+Open http://localhost:3000. If that port is occupied, use `npm run dev -- --port 3004`. Prisma and Next.js both read `.env.local`; credentials stay out of Git and browser bundles. `db:deploy` applies the five checked-in migrations. `db:migrate` creates migrations when developing schema changes. Seeding is idempotent and preserves the catalog IDs.
+
+This checkout also has an initialized, ignored local PostgreSQL cluster in `.local/postgres`, on `127.0.0.1:55439`, with its connection configured in the ignored `.env.local`. On Windows, start it after restarting your computer with:
+
+```powershell
+& 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' -D .local/postgres -l .local/pg-server.log -o '-h 127.0.0.1 -p 55439' start
+```
+
+Production requires PostgreSQL, deployed migrations and the seed. Development can show an explicitly labeled seed fallback when PostgreSQL is unavailable; it retries the catalog after 30 seconds. The client receives scoped destination/pricing data, never a bundled copy of all catalog seeds. Rich attraction details load separately.
+
+## Persistence and prices
+
+Trip edits autosave after one second, coalesce pending changes and retain device copies when syncing fails. PostgreSQL stores ordered destinations, days, styles, attractions, travelers, origin, dates, budget, transport choices and a server-recalculated cost snapshot. Older revisions cannot overwrite newer ones. An opaque HttpOnly device cookie scopes database access; this is anonymous device ownership, with no fabricated login. Clearing it loses access to those database trips. Account ownership and cross-device sign-in remain future work; production cookies require HTTPS.
+
+Amounts are canonical whole BRL units. Display currencies are BRL, USD, EUR, GBP, CHF, JPY, CAD and ARS; changing currency never rewrites saved budgets. Frankfurter provides real daily exchange rates without a key. Live, cached and indicative fallback rates are labeled. Travel prices use normalized Flight, Hotel, Transport and Places interfaces with Zod validation, timeouts and seeded fallback. No external flight/hotel/transport/places adapter is configured. Bind a real server adapter in `src/services/provider-registry.ts`; do not invent credential variables or expose secrets in client code. Dates are required for live price searches.
+
+Reference quotes update the builder in the background; saving recalculates important values server-side. Estimated/Live/Cached badges retain provenance, check/update dates and conversion details. Quotes are estimates, not reservations. Discovery still ranks engine-derived ranges with an allowance for attractions and regional transport; the builder uses selected tickets and route segments instead.
+
+Public cache TTLs are centralized: catalog/transport 1h, flights 15m, hotels 30m, exchange 24h and places 7d. The bounded in-process `CacheStore` can be replaced by Redis; it stores anonymous searches, never private trips. Expired live quotes can be returned as visibly stale when a provider fails. Previously visited public destination scopes are also cached on the device for up to 30 days to support local planning during API outages; this does not make the app shell available for fully offline reloads.
+
+## Maps and environment
+
+Leaflet lazily renders interactive city/country markers, ordered trip stops and itinerary focus. OpenStreetMap tiles and attribution are the defaults. Dashed connections show geographic links, not actual road, train or flight geometry. Route geometry has a separate replaceable interface. Attraction coordinates remain nullable when unknown.
+
+Only these environment variables are implemented:
+
+- `DATABASE_URL`: required for persistent production data.
+- `NEXT_PUBLIC_MAP_TILE_URL`: optional public tile URL template.
+- `NEXT_PUBLIC_MAP_ATTRIBUTION`: optional provider-required attribution HTML.
+
+For larger deployments, select a tile service appropriate to your usage and follow its terms; default OSM tiles follow the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/). No private map, exchange or travel API key is required by the current implementation.
+
+## Checks
 
 ```sh
+npm test
 npm run lint
 npm run typecheck
-npm test
 npm run build
 npm start
 ```
 
-## Optional PostgreSQL
-
-Copy `.env.example` to `.env`, set `DATABASE_URL` to a PostgreSQL connection string, then run:
-
-```sh
-npm run db:migrate
-npm run db:seed
-```
-
-For deployment, run `npx prisma migrate deploy`, then `npm run db:seed`. The included initial migration creates the relational models. Seeding is idempotent. The database stores trips under an opaque, HttpOnly device-session cookie; this MVP has no account sign-in or cross-device authentication. Clearing that cookie loses access to those database trips. Device copies remain available. Configure HTTPS for production cookies.
-
-## Data and estimates
-
-- `src/data/regions.ts`, `src/data/global/*`, and `src/data/travel.ts`: authoritative Region → Country → City hierarchy, independent city rates, attraction details, origin flight profiles and curated routes. Original European IDs are preserved. Oceania is reserved in the region type; adding a supported region and seeds enables the same discovery architecture. All prices are editable, illustrative BRL estimates; currency metadata records local currency, not the denomination of seeded costs.
-- `src/data/travel-core.ts`: generated compact pricing/search index for client planning. Run `npm run data:generate` after editing seeds; production builds regenerate it automatically. Rich descriptions and attraction photography stay server-side and load through `/api/catalog/cities` only for up to 12 visible/selected cities. Discovery filters, search, sorting and pagination run on the server.
-- `src/features/budget/cost-engine.ts`: centralized, deterministic pricing. One room per two travelers; accommodation is charged for total days minus one night. Food, local transport, attraction tickets, intercity travel and flights scale by travelers. Insurance is R$18 per traveler/day; miscellaneous is seeded independently per city. Free attractions can add a small local transfer cost. Discovery additionally reserves average attraction spending and regional transport; the builder uses chosen tickets and route segments instead.
-- `src/features/budget/price-levels.ts`: seven typed overall cost bands. Seeded city categories reference a seven-day Budget stay from São Paulo for one traveler; user-facing categories always recompute for the selected origin, duration, travelers and style.
-- `src/features/discovery/*`: engine-derived ranges with editable uncertainty margins (flight -15%/+20%, ground -10%/+15%), generated cost explanations, semantic search, and longest affordable stays capped at 30 days. Budget matches require the upper estimate to fit; overlapping ranges appear separately. No fixed advertised final prices.
-- `src/services/travel-provider.ts`: replaceable flight and transport provider; routes without an explicit seed use a deterministic geographic-distance estimate.
-- `src/features/itinerary/schedule.ts`: duration-aware scheduling with lunch, travel buffers, pace limits, and explicit overflow reporting. Attractions are distributed across available days.
-- `src/features/optimization/optimize.ts`: actual alternative trip states, with savings calculated by the same cost engine.
-- `src/services/trip-storage.ts` and `trip-repository.ts`: local-first persistence and optional validated Prisma/PostgreSQL synchronization.
-- `src/lib/currency.ts`: centralized Intl formatting and approximate internal currency rates.
-
-The map is a coordinate-based schematic. Photography uses Unsplash image URLs with neutral backgrounds while loading. Live availability, tickets, reservations, hotel inventory, maps, currency feeds and booking APIs remain future integrations. No paid API or generated price randomness is used.
+The original 21 tests are retained. Additional coverage checks PostgreSQL seed idempotency, scoped queries, owned trip revisions, persisted costs, debounced saves, currency conversion, maps, normalized providers, cache isolation and failure recovery. Database tests run when `DATABASE_URL` is configured; other tests use isolated seed fixtures.
