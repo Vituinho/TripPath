@@ -1,0 +1,89 @@
+import { z } from "zod";
+import { attractionById, cityById, origins } from "@/data/travel";
+import { interests, styles } from "@/types/trip";
+export const destinationSchema = z
+  .object({
+    cityId: z
+      .string()
+      .refine((id) => Object.hasOwn(cityById, id), "Unknown city"),
+    days: z.number().int().min(1).max(30),
+    style: z.enum(styles),
+    attractionIds: z.array(z.string()).max(30),
+  })
+  .superRefine((destination, ctx) => {
+    if (
+      new Set(destination.attractionIds).size !==
+      destination.attractionIds.length
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Duplicate attraction",
+        path: ["attractionIds"],
+      });
+    if (
+      destination.attractionIds.some(
+        (id) => attractionById[id]?.cityId !== destination.cityId,
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Attraction does not belong to this city",
+        path: ["attractionIds"],
+      });
+  });
+export const tripSchema = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(1).max(100),
+    origin: z
+      .string()
+      .refine(
+        (origin) => Object.hasOwn(origins, origin),
+        "Choose a supported origin",
+      ),
+    startDate: z
+      .string()
+      .refine(
+        (value) =>
+          !value ||
+          (/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+            !Number.isNaN(Date.parse(value))),
+        "Invalid date",
+      ),
+    travelers: z.number().int().min(1).max(12),
+    budget: z.number().int().min(1000).max(1000000),
+    style: z.enum(styles),
+    pace: z.enum(["Relaxed", "Balanced", "Fast"]),
+    interests: z.array(z.enum(interests)).max(9),
+    destinations: z.array(destinationSchema).max(23),
+    transportPreferences: z.record(
+      z.string(),
+      z.enum(["Train", "Flight", "Bus"]),
+    ),
+    updatedAt: z.string().datetime(),
+    status: z.literal("Draft"),
+  })
+  .refine(
+    (trip) =>
+      new Set(trip.destinations.map((d) => d.cityId)).size ===
+      trip.destinations.length,
+    "A city can only be added once",
+  );
+export const preferencesSchema = z
+  .object({
+    origin: z.string(),
+    days: z.number().int().min(3).max(30),
+    travelers: z.number().int().min(1).max(12),
+    budget: z.number().int().min(1000).max(1000000),
+    startDate: z.string(),
+    endDate: z.string(),
+    style: z.enum(styles),
+    pace: z.enum(["Relaxed", "Balanced", "Fast"]),
+  })
+  .refine(
+    (value) =>
+      !value.endDate ||
+      (Boolean(value.startDate) && value.endDate >= value.startDate),
+    { path: ["endDate"], message: "End date must follow the start date" },
+  );
+export type PreferencesForm = z.infer<typeof preferencesSchema>;
