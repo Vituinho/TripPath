@@ -5,6 +5,7 @@ import { countries, cities, countryById, routeTemplates } from "@/data/travel";
 import { CityCard, RouteCard } from "@/components/ui";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
 import { money } from "@/lib/currency";
+import { regionById } from "@/data/regions";
 export function generateStaticParams() {
   return countries.map((country) => ({ country: country.id }));
 }
@@ -35,8 +36,8 @@ export default async function CountryPage({
       <div className="country-hero">
         <img src={country.image} alt={country.name} />
         <div>
-          <Link className="eyebrow light" href="/explore">
-            EXPLORE / EUROPE
+          <Link className="eyebrow light" href={`/explore/${country.regionId}`}>
+            EXPLORE / {regionById[country.regionId].name.toUpperCase()}
           </Link>
           <h1>
             {country.flag} {country.name}
@@ -74,7 +75,7 @@ export default async function CountryPage({
           Suggested stay: {Math.min(5, localCities.length * 2)}–
           {Math.max(7, localCities.length * 3)} days
         </span>
-        <span>Budget · Comfort · Premium</span>
+        <span>{country.currency} locally · estimates in BRL</span>
       </div>
       <section className="section compact-section">
         <div className="section-heading">

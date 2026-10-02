@@ -1,0 +1,157 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cities, cityById, countryById, cityAttractions } from "@/data/travel";
+import { regionById } from "@/data/regions";
+import {
+  parseDiscovery,
+  type SearchParams,
+} from "@/features/discovery/catalog-query";
+import { estimateCity, preferenceParams } from "@/features/discovery/estimates";
+import { money } from "@/lib/currency";
+import { priceLabels } from "@/types/catalog";
+import { styles } from "@/types/trip";
+import { costLabels } from "@/features/budget/cost-engine";
+export function generateStaticParams() {
+  return cities.map((c) => ({ city: c.slug }));
+}
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ city: string }>;
+}) {
+  const { city } = await params;
+  return { title: cityById[city]?.name ?? "Destination" };
+}
+export default async function CityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ city: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const { city: id } = await params;
+  if (!Object.hasOwn(cityById, id)) notFound();
+  const city = cityById[id],
+    country = countryById[city.countryId],
+    preferences = parseDiscovery(await searchParams),
+    estimate = estimateCity(id, preferences),
+    places = cityAttractions(id),
+    query = preferenceParams(preferences);
+  query.set("city", id);
+  return (
+    <div className="container page-content">
+      <div className="country-hero">
+        <img src={city.image} alt={city.name} />
+        <div>
+          <Link className="eyebrow light" href={`/explore/${city.regionId}`}>
+            {regionById[city.regionId].name} / {country.name}
+          </Link>
+          <h1>
+            {city.name} {country.flag}
+          </h1>
+          <p>{city.description}</p>
+          <Link className="button button-lime" href={`/plan/builder?${query}`}>
+            Plan my {city.name} trip ↗
+          </Link>
+        </div>
+      </div>
+      <div className="country-facts">
+        <span>
+          {city.recommendedDays}–{city.recommendedDaysMax} days suggested
+        </span>
+        <span>Local currency: {city.currency} · estimates in BRL</span>
+        <span>{city.tags.join(" · ")}</span>
+      </div>
+      <section className="section compact-section">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">
+              {priceLabels[estimate.priceLevel]} · OVERALL TRIP ESTIMATE
+            </p>
+            <h2>
+              {money(estimate.low)}–{money(estimate.high)}
+            </h2>
+            <p>
+              {preferences.days} days · {preferences.travelers} travelers ·{" "}
+              {preferences.style} · from {preferences.origin}
+            </p>
+          </div>
+          <Link
+            className="text-link"
+            href={`/price-explorer?${preferenceParams(preferences)}`}
+          >
+            Change my budget & preferences →
+          </Link>
+        </div>
+        <p className="finder-explanation">
+          {estimate.explanation} Daily ground spending:{" "}
+          {money(estimate.dailyLow)}–{money(estimate.dailyHigh)} for all
+          travelers.
+        </p>
+        <div className="overview-stats">
+          {Object.entries(estimate.cost.breakdown).map(([key, value]) => (
+            <div className="stat-box" key={key}>
+              <small>{costLabels[key as keyof typeof costLabels]}</small>
+              <strong>{money(value)}</strong>
+            </div>
+          ))}
+        </div>
+        <p className="estimate-note">
+          Illustrative estimates include an attraction and regional travel
+          allowance. The builder replaces these allowances with your selected
+          tickets and actual chosen route segments; optional activities may
+          change the total.
+        </p>
+      </section>
+      <section className="section compact-section">
+        <h2>Make it your kind of stay.</h2>
+        <div className="style-grid">
+          {styles.map((style) => {
+            const e = estimateCity(id, { ...preferences, style });
+            return (
+              <div className="panel" key={style}>
+                <p className="eyebrow">{style}</p>
+                <h3>
+                  {money(e.low)}–{money(e.high)}
+                </h3>
+                <p>
+                  Daily ground estimate: {money(e.dailyLow)}–
+                  {money(e.dailyHigh)}
+                </p>
+                <Link
+                  className="text-link"
+                  href={`/plan/builder?${new URLSearchParams({ ...Object.fromEntries(query), style })}`}
+                >
+                  Plan in {style} style ↗
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      <section className="section compact-section">
+        <h2>Leave room for these moments.</h2>
+        <div className="city-grid">
+          {places.map((a) => (
+            <article className="city-card" key={a.id}>
+              <div className="card-photo">
+                <img src={a.image} alt={a.name} loading="lazy" />
+              </div>
+              <div className="card-body">
+                <p className="eyebrow">
+                  {a.category} · {a.rating.toFixed(1)} ★
+                </p>
+                <h3>{a.name}</h3>
+                <p>{a.description}</p>
+                <p>
+                  {a.cost ? money(a.cost) : "Free admission"} ·{" "}
+                  {a.durationMinutes} minutes
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

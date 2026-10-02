@@ -43,7 +43,7 @@ export function CountryCard({ country }: { country: Country }) {
 }
 export function CityCard({ city }: { city: City }) {
   return (
-    <Link className="city-card" href={`/plan/builder?city=${city.id}`}>
+    <Link className="city-card" href={`/destinations/cities/${city.slug}`}>
       <div className="card-photo">
         <img src={city.image} alt={city.name} loading="lazy" />
         <span className="photo-badge">
