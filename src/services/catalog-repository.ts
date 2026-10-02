@@ -186,7 +186,11 @@ export async function loadCatalog(): Promise<CatalogData> {
       };
       if (!(error instanceof Error)) throw error;
     }
-    await publicCache.set("catalog:pricing:v2", data, cacheTTL.catalog);
+    await publicCache.set(
+      "catalog:pricing:v2",
+      data,
+      data.mode === "database" ? cacheTTL.catalog : cacheTTL.developmentCatalog,
+    );
     installCatalog(data.snapshot);
     installRichCatalog({
       cities: data.snapshot.cities.map((city) => ({

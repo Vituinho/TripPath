@@ -1,30 +1,37 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  installCatalog,
-  type CatalogSnapshot,
-  cityById,
-} from "@/data/travel-core";
+import { installCatalog, cityById } from "@/data/travel-core";
 import { readDraft, useTrips } from "@/services/trip-storage";
+import {
+  cachedCatalogResult,
+  catalogResponseSchema,
+  readCatalogCache,
+  storeCatalogCache,
+} from "@/lib/catalog-cache";
 const subscribe = () => () => {};
 export async function fetchCatalog(
   params: URLSearchParams,
   signal?: AbortSignal,
 ) {
-  const response = await fetch(`/api/catalog?${params}`, { signal });
-  if (!response.ok)
-    throw new Error(
-      "Destinations could not be loaded. Check the database and retry.",
-    );
-  const result = (await response.json()) as {
-    catalog: CatalogSnapshot;
-    visibleIds: string[];
-    pages: number;
-    mode: string;
-  };
-  installCatalog(result.catalog);
-  return result;
+  try {
+    const response = await fetch(`/api/catalog?${params}`, { signal });
+    if (!response.ok)
+      throw new Error(
+        "Destinations could not be loaded. Check the database and retry.",
+      );
+    const result = catalogResponseSchema.parse(await response.json());
+    installCatalog(result.catalog);
+    storeCatalogCache(localStorage, result.catalog);
+    return result;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    const cached = readCatalogCache(localStorage);
+    const result = cached && cachedCatalogResult(cached, params);
+    if (!result) throw error;
+    installCatalog(result.catalog);
+    return result;
+  }
 }
 export function CatalogGate({ children }: { children: React.ReactNode }) {
   const params = useSearchParams(),
@@ -49,6 +56,7 @@ export function CatalogGate({ children }: { children: React.ReactNode }) {
   const key = `${ids.sort().join(",")}|${params.get("template") ?? ""}|${params.get("country") ?? ""}`;
   const [loaded, setLoaded] = useState(false),
     [error, setError] = useState(""),
+    [offline, setOffline] = useState(false),
     [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!hydrated) return;
@@ -58,8 +66,9 @@ export function CatalogGate({ children }: { children: React.ReactNode }) {
       new URLSearchParams({ ids: selected, template, country }),
       controller.signal,
     )
-      .then(() => {
+      .then((result) => {
         setLoaded(true);
+        setOffline(result.mode === "device cache");
         setError("");
       })
       .catch((error) => {
@@ -85,5 +94,15 @@ export function CatalogGate({ children }: { children: React.ReactNode }) {
         Loading your destinations…
       </div>
     );
-  return children;
+  return (
+    <>
+      {offline && (
+        <p className="catalog-mode" role="status">
+          Connection unavailable · showing previously loaded destinations and
+          estimates. Changes are kept on this device.
+        </p>
+      )}
+      {children}
+    </>
+  );
 }

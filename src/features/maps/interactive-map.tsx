@@ -111,6 +111,12 @@ export default function InteractiveMap({
         .bindPopup(popup)
         .on("click", () => select.current?.(point.id))
         .addTo(group);
+      marker
+        .getElement()
+        ?.setAttribute(
+          "aria-label",
+          `${route ? `${index + 1}. ` : ""}${point.name}${point.country ? `, ${point.country}` : ""}`,
+        );
     });
     if (currentCoordinates.length === 1)
       instance.setView(currentCoordinates[0], 11, { animate: false });

@@ -1,5 +1,7 @@
 export const cacheTTL = {
   catalog: 3600_000,
+  developmentCatalog: 30_000,
+  offlineCatalog: 2592000_000,
   flights: 900_000,
   hotels: 1800_000,
   transport: 3600_000,

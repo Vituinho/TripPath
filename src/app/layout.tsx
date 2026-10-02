@@ -4,6 +4,7 @@ import { Footer } from "@/components/footer";
 import "./globals.css";
 import { loadCatalog } from "@/services/catalog-repository";
 import { CurrencyProvider } from "@/components/currency-provider";
+import { DatabaseUnavailableError } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {
@@ -16,16 +17,24 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const catalog = await loadCatalog();
+  let catalogMode: string = "unavailable";
+  try {
+    catalogMode = (await loadCatalog()).mode;
+  } catch (error) {
+    if (!(error instanceof DatabaseUnavailableError)) throw error;
+  }
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body>
         <CurrencyProvider>
           <Header />
-          {catalog.mode === "development seed" && (
+          {catalogMode !== "database" && (
             <p className="catalog-mode" role="status">
-              Development catalog · PostgreSQL unavailable. Set DATABASE_URL and
-              run migrations and seed.
+              {catalogMode === "development seed"
+                ? "Development catalog"
+                : "Catalog unavailable"}{" "}
+              · PostgreSQL unavailable. Set DATABASE_URL and run migrations and
+              seed.
             </p>
           )}
           <main id="main-content">{children}</main>
