@@ -78,6 +78,7 @@ export interface Trip {
   name: string;
   origin: string;
   startDate: string;
+  endDate?: string;
   travelers: number;
   budget: number;
   style: TravelStyle;
@@ -86,6 +87,9 @@ export interface Trip {
   destinations: TripDestination[];
   transportPreferences: Record<string, TransportMode>;
   updatedAt: string;
+  createdAt?: string;
+  costSnapshot?: TripCost;
+  currency?: "BRL";
   status: "Draft";
 }
 export interface TransportOption {

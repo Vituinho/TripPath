@@ -1,6 +1,36 @@
 import { z } from "zod";
 import { attractionById, origins } from "@/data/travel-core";
 import { interests, styles } from "@/types/trip";
+import { isDate } from "./trip-dates";
+const transportOptionSchema = z.object({
+  mode: z.enum(["Train", "Flight", "Bus"]),
+  cost: z.number().nonnegative(),
+  minutes: z.number().int().nonnegative(),
+});
+export const tripCostSchema = z.object({
+  total: z.number().nonnegative(),
+  remaining: z.number(),
+  days: z.number().int().nonnegative(),
+  nights: z.number().int().nonnegative(),
+  breakdown: z.object({
+    flights: z.number().nonnegative(),
+    accommodation: z.number().nonnegative(),
+    intercityTransport: z.number().nonnegative(),
+    localTransport: z.number().nonnegative(),
+    food: z.number().nonnegative(),
+    attractions: z.number().nonnegative(),
+    insurance: z.number().nonnegative(),
+    miscellaneous: z.number().nonnegative(),
+  }),
+  segments: z.array(
+    transportOptionSchema.extend({
+      from: z.string(),
+      to: z.string(),
+      key: z.string(),
+      options: z.array(transportOptionSchema),
+    }),
+  ),
+});
 export const destinationSchema = z
   .object({
     cityId: z.string().regex(/^[a-z0-9-]{1,80}$/, "Invalid city ID"),
@@ -41,15 +71,7 @@ export const tripSchema = z
         (origin) => Object.hasOwn(origins, origin),
         "Choose a supported origin",
       ),
-    startDate: z
-      .string()
-      .refine(
-        (value) =>
-          !value ||
-          (/^\d{4}-\d{2}-\d{2}$/.test(value) &&
-            !Number.isNaN(Date.parse(value))),
-        "Invalid date",
-      ),
+    startDate: z.string().refine((value) => isDate(value), "Invalid date"),
     travelers: z.number().int().min(1).max(12),
     budget: z.number().int().min(1000).max(1000000),
     style: z.enum(styles),
@@ -61,6 +83,10 @@ export const tripSchema = z
       z.enum(["Train", "Flight", "Bus"]),
     ),
     updatedAt: z.string().datetime(),
+    createdAt: z.string().datetime().optional(),
+    endDate: z.string().refine(isDate, "Invalid end date").optional(),
+    costSnapshot: tripCostSchema.optional(),
+    currency: z.literal("BRL").optional(),
     status: z.literal("Draft"),
   })
   .refine(

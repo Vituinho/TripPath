@@ -80,16 +80,37 @@ export async function persistTrip(trip: Trip): Promise<"local" | "database"> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(saved),
+    keepalive: JSON.stringify(saved).length < 50000,
   }).catch(() => {
     throw new Error(
       "Saved on this device. You’re offline; try syncing again when connected.",
     );
   });
-  if (!response.ok)
+  if (!response.ok) {
+    const result = (await response.json().catch(() => ({}))) as {
+      error?: string;
+    };
     throw new Error(
-      "Saved on this device. Database sync failed; you can retry.",
+      `Saved on this device. ${result.error ?? "Database sync failed; you can retry."}`,
     );
-  const result: { mode: "local" | "database" } = await response.json();
+  }
+  const result: { mode: "local" | "database"; trip?: unknown } =
+    await response.json();
+  const parsed = tripSchema.safeParse(result.trip);
+  if (parsed.success) {
+    const local = snapshot().find((trip) => trip.id === saved.id);
+    if (local?.updatedAt === saved.updatedAt) {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify([
+          parsed.data,
+          ...snapshot().filter((trip) => trip.id !== saved.id),
+        ]),
+      );
+      lastRaw = undefined;
+      notify();
+    }
+  }
   return result.mode;
 }
 export async function syncTrips() {

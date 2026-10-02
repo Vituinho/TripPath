@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+.autosave-status { font-size: 11px; color: var(--muted); }
+.autosave-status.saved { color: var(--brand); }
+.autosave-status.failed { color: var(--danger); }
+.catalog-mode { margin: 0; padding: 8px 20px; text-align: center; background: #fff2d8; color: #694e20; font-size: 12px; }
+.loading-skeletons { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.skeleton-card { height: 280px; background: linear-gradient(100deg, var(--surface) 30%, var(--border) 50%, var(--surface) 70%); background-size: 250% 100%; animation: skeleton-wave 2s linear infinite; }
+@keyframes skeleton-wave { to { background-position: -250% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-card { animation: none; } }
+
 :root {
   --bg: #fcfbf7;
   --surface: #fff;

@@ -1,20 +1,31 @@
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { tripSchema } from "@/lib/validation";
 import { isSameOriginRequest } from "@/lib/request-origin";
+import { deviceCookie, resolveOwner } from "@/services/device-session";
+import {
+  TripAccessError,
+  TripConflictError,
+  InvalidTripCatalogError,
+} from "@/services/trip-repository";
 export const runtime = "nodejs";
-const cookieName = "trippath-device";
 export async function GET() {
   if (!process.env.DATABASE_URL)
     return NextResponse.json({ mode: "local", trips: [] });
-  const userId = (await cookies()).get(cookieName)?.value;
-  if (!userId) return NextResponse.json({ mode: "database", trips: [] });
+  const session = await resolveOwner();
+  if (!session)
+    return NextResponse.json(
+      { mode: "database", trips: [] },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   try {
     const { listTrips } = await import("@/services/trip-repository");
-    return NextResponse.json({
-      mode: "database",
-      trips: await listTrips(userId),
-    });
+    return NextResponse.json(
+      {
+        mode: "database",
+        trips: await listTrips(session.owner.id),
+      },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
   } catch {
     return NextResponse.json(
       { error: "Database unavailable" },
@@ -38,13 +49,15 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   if (!process.env.DATABASE_URL) return NextResponse.json({ mode: "local" });
-  const jar = await cookies(),
-    userId = jar.get(cookieName)?.value ?? crypto.randomUUID();
+  const session = (await resolveOwner(true))!;
   try {
     const { saveTrip } = await import("@/services/trip-repository");
-    await saveTrip(result.data, userId);
-    const response = NextResponse.json({ mode: "database" });
-    response.cookies.set(cookieName, userId, {
+    const trip = await saveTrip(result.data, session.owner.id);
+    const response = NextResponse.json(
+      { mode: "database", trip },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+    response.cookies.set(deviceCookie, session.token, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
@@ -52,7 +65,13 @@ export async function POST(request: NextRequest) {
       maxAge: 60 * 60 * 24 * 365,
     });
     return response;
-  } catch {
+  } catch (error) {
+    if (error instanceof TripAccessError)
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    if (error instanceof TripConflictError)
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof InvalidTripCatalogError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json(
       { error: "Database save failed" },
       { status: 503 },

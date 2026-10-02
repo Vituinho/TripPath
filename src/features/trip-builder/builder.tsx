@@ -36,7 +36,6 @@ import {
 } from "./detail-panels";
 import { newTrip, templateTrip } from "./trip-factory";
 import {
-  persistTrip,
   readDraft,
   saveDraft,
   storeTrip,
@@ -47,6 +46,7 @@ import { EmptyState } from "@/components/empty-state";
 import type { Trip, TripDestination } from "@/types/trip";
 import { useCityDetails } from "./use-city-details";
 import { fetchCatalog } from "./catalog-gate";
+import { useAutosave } from "./use-autosave";
 import { styles } from "@/types/trip";
 const subscribeHydration = () => () => {};
 export function BuilderEntry({ id }: { id?: string }) {
@@ -196,6 +196,7 @@ function Builder({
     [notice, setNotice] = useState(""),
     [saving, setSaving] = useState(false);
   const cost = calculateTrip(trip);
+  const autosave = useAutosave(trip);
   useEffect(() => {
     try {
       saveDraft(trip);
@@ -241,7 +242,7 @@ function Builder({
     }
     setSaving(true);
     try {
-      const mode = await persistTrip(trip);
+      const mode = await autosave.flush();
       setNotice(
         mode === "database"
           ? "Trip saved on this device and synced to the database."
@@ -526,10 +527,20 @@ function Builder({
               className="builder-title-input"
               maxLength={100}
               value={trip.name}
-              onChange={(e) => setTrip({ ...trip, name: e.target.value })}
+              onChange={(e) =>
+                setTrip({
+                  ...trip,
+                  name: e.target.value,
+                  updatedAt: new Date().toISOString(),
+                })
+              }
               onBlur={() => {
                 if (!trip.name.trim())
-                  setTrip({ ...trip, name: "My next adventure" });
+                  setTrip({
+                    ...trip,
+                    name: "My next adventure",
+                    updatedAt: new Date().toISOString(),
+                  });
               }}
             />
           </label>
@@ -540,6 +551,23 @@ function Builder({
           </p>
         </div>
         <div className="builder-top-actions">
+          <span
+            className={`autosave-status ${autosave.status}`}
+            role="status"
+            title={autosave.error}
+          >
+            {autosave.status === "pending"
+              ? "Changes pending…"
+              : autosave.status === "saving"
+                ? "Saving…"
+                : autosave.status === "saved"
+                  ? "Saved"
+                  : autosave.status === "local"
+                    ? "Saved on device"
+                    : autosave.status === "failed"
+                      ? "Save failed · retry"
+                      : "Local draft"}
+          </span>
           <Link className="button button-outline button-small" href="/trips">
             My trips
           </Link>
