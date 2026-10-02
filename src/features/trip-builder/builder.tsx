@@ -71,7 +71,14 @@ export function BuilderEntry({ id }: { id?: string }) {
     country = params.get("country");
   const initial = useMemo(() => {
     if (!hydrated) return undefined;
-    if (id) return existing;
+    if (id) {
+      const draft = readDraft();
+      return existing &&
+        draft?.id === id &&
+        draft.updatedAt > existing.updatedAt
+        ? draft
+        : existing;
+    }
     if (template) return templateTrip(template);
     if (cityId && Object.hasOwn(cityById, cityId))
       return newTrip({

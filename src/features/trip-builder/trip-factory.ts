@@ -106,7 +106,11 @@ export function generateSuggestions(
       ),
     ),
   );
-  for (let i = 0; i < Math.min(3, available.length); i++) {
+  for (
+    let i = 0;
+    i < Math.min(3, available.length) && candidates.length < 3;
+    i++
+  ) {
     const selected = [...available.slice(i), ...available.slice(0, i)]
       .slice(0, maxStops)
       .map((city) => city.id);

@@ -57,6 +57,7 @@ export function removeLocalTrip(id: string) {
     KEY,
     JSON.stringify(snapshot().filter((trip) => trip.id !== id)),
   );
+  if (readDraft()?.id === id) localStorage.removeItem(DRAFT);
   lastRaw = undefined;
   notify();
 }
@@ -79,6 +80,10 @@ export async function persistTrip(trip: Trip): Promise<"local" | "database"> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(saved),
+  }).catch(() => {
+    throw new Error(
+      "Saved on this device. You’re offline; try syncing again when connected.",
+    );
   });
   if (!response.ok)
     throw new Error(
