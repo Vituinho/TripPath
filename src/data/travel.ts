@@ -5,6 +5,7 @@ import type {
   Interest,
   TransportOption,
 } from "@/types/trip";
+import { globalCatalog, worldCountries } from "./global";
 
 export const photo = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=85`;
@@ -82,7 +83,7 @@ const countryRows = [
     "Fairytale streets, riverside walks, and welcoming neighborhood kitchens.",
   ],
 ] as const;
-export const countries: Country[] = countryRows.map(
+const europeanCountries: Country[] = countryRows.map(
   ([id, name, flag, description]) => ({
     id,
     name,
@@ -368,7 +369,7 @@ const cityRows: CityRow[] = [
     "Medieval lanes and the quiet magic of the Vltava.",
   ],
 ];
-export const cities: City[] = cityRows.map(
+const europeanCities: City[] = cityRows.map(
   ([
     id,
     countryId,
@@ -921,7 +922,7 @@ const landmarks: Record<string, Landmark[]> = {
     ],
   ],
 };
-export const attractions: Attraction[] = cities.flatMap((city) =>
+const europeanAttractions: Attraction[] = europeanCities.flatMap((city) =>
   landmarks[city.id].map(
     ([name, category, cost, durationMinutes, description], index) => ({
       id: `${city.id}-${index}`,
@@ -937,6 +938,13 @@ export const attractions: Attraction[] = cities.flatMap((city) =>
     }),
   ),
 );
+export const countries: Country[] = [...europeanCountries, ...worldCountries];
+const global = globalCatalog(europeanCountries);
+export const cities: City[] = [...europeanCities, ...global.cities];
+export const attractions: Attraction[] = [
+  ...europeanAttractions,
+  ...global.attractions,
+];
 export const cityById = Object.fromEntries(
   cities.map((city) => [city.id, city]),
 ) as Record<string, City>;

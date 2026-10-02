@@ -54,8 +54,8 @@ export const tripSchema = z
     budget: z.number().int().min(1000).max(1000000),
     style: z.enum(styles),
     pace: z.enum(["Relaxed", "Balanced", "Fast"]),
-    interests: z.array(z.enum(interests)).max(9),
-    destinations: z.array(destinationSchema).max(23),
+    interests: z.array(z.enum(interests)).max(interests.length),
+    destinations: z.array(destinationSchema).max(120),
     transportPreferences: z.record(
       z.string(),
       z.enum(["Train", "Flight", "Bus"]),
