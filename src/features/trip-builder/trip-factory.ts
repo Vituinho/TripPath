@@ -3,13 +3,13 @@ import {
   cityAttractions,
   cityById,
   routeTemplates,
-} from "@/data/travel";
+} from "@/data/travel-core";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import type { Trip } from "@/types/trip";
 export function newTrip(overrides: Partial<Trip> = {}): Trip {
   return {
     id: crypto.randomUUID(),
-    name: "My European escape",
+    name: "My next adventure",
     origin: "São Paulo",
     startDate: "",
     travelers: 1,

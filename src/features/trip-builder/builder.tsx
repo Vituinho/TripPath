@@ -20,7 +20,7 @@ import {
   countries,
   countryById,
   origins,
-} from "@/data/travel";
+} from "@/data/travel-core";
 import { money, signedMoney } from "@/lib/currency";
 import {
   calculateTrip,
@@ -48,8 +48,10 @@ import {
   syncTrips,
   useTrips,
 } from "@/services/trip-storage";
-import { EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/empty-state";
 import type { Trip, TripDestination } from "@/types/trip";
+import { useCityDetails } from "./use-city-details";
+import { styles } from "@/types/trip";
 const subscribeHydration = () => () => {};
 export function BuilderEntry({ id }: { id?: string }) {
   const params = useSearchParams(),
@@ -79,14 +81,45 @@ export function BuilderEntry({ id }: { id?: string }) {
         ? draft
         : existing;
     }
-    if (template) return templateTrip(template);
+    const requestedOrigin = params.get("origin"),
+      requestedStyle = params.get("style");
+    const preferences: Partial<Trip> = {
+      origin:
+        requestedOrigin && Object.hasOwn(origins, requestedOrigin)
+          ? requestedOrigin
+          : "São Paulo",
+      style: styles.includes(requestedStyle as never)
+        ? (requestedStyle as Trip["style"])
+        : "Comfort",
+      travelers: Math.max(
+        1,
+        Math.min(12, Number(params.get("travelers")) || 1),
+      ),
+      budget: Math.max(
+        1000,
+        Math.min(1000000, Number(params.get("budget")) || 15000),
+      ),
+    };
+    const requestedDays = Math.max(
+      1,
+      Math.min(30, Number(params.get("days")) || 0),
+    );
+    if (template)
+      return templateTrip(
+        template,
+        preferences,
+        params.has("days") ? requestedDays : undefined,
+      );
     if (cityId && Object.hasOwn(cityById, cityId))
       return newTrip({
+        ...preferences,
         destinations: [
           {
             cityId,
-            days: cityById[cityId].recommendedDays,
-            style: "Comfort",
+            days: params.has("days")
+              ? requestedDays
+              : cityById[cityId].recommendedDays,
+            style: preferences.style!,
             attractionIds: [],
           },
         ],
@@ -96,7 +129,7 @@ export function BuilderEntry({ id }: { id?: string }) {
       if (draft) return draft;
     }
     return newTrip();
-  }, [hydrated, id, existing, template, cityId, country]);
+  }, [hydrated, id, existing, template, cityId, country, params]);
   if (!hydrated || (id && !existing && !synced))
     return <div className="loading-state">Getting your trip ready…</div>;
   if (!initial)
@@ -158,6 +191,7 @@ function Builder({
     );
   const [country, setCountry] = useState(initialCountry),
     [search, setSearch] = useState("");
+  const [catalogPage, setCatalogPage] = useState(1);
   const [impact, setImpact] = useState<{
       label: string;
       delta: number;
@@ -225,12 +259,21 @@ function Builder({
       setSaving(false);
     }
   }
-  const visibleCities = cities.filter(
+  const matchingCities = cities.filter(
     (city) =>
       (country === "all" || city.countryId === country) &&
       `${city.name} ${countryById[city.countryId].name} ${city.tags.join(" ")}`
         .toLowerCase()
         .includes(search.toLowerCase()),
+  );
+  const catalogPages = Math.max(1, Math.ceil(matchingCities.length / 12));
+  const visibleCities = matchingCities.slice(
+    (Math.min(catalogPage, catalogPages) - 1) * 12,
+    Math.min(catalogPage, catalogPages) * 12,
+  );
+  const cityDetails = useCityDetails(
+    visibleCities.map((c) => c.id),
+    tab === "discover",
   );
   const discover = (
     <>
@@ -253,12 +296,18 @@ function Builder({
           aria-label="Search destinations"
           placeholder="Search cities or interests…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setCatalogPage(1);
+          }}
         />
         <select
           aria-label="Filter country"
           value={country}
-          onChange={(e) => setCountry(e.target.value)}
+          onChange={(e) => {
+            setCountry(e.target.value);
+            setCatalogPage(1);
+          }}
         >
           <option value="all">All countries</option>
           {countries.map((c) => (
@@ -318,7 +367,9 @@ function Builder({
                   {city.name}
                   {selected && <Check size={15} />}
                 </h3>
-                <p>{city.description}</p>
+                <p>
+                  {cityDetails[city.id]?.description ?? city.tags.join(" · ")}
+                </p>
                 <div className="tag-row">
                   {city.tags.map((tag) => (
                     <span key={tag} className="tag">
@@ -362,6 +413,27 @@ function Builder({
         <div className="notice">
           No destinations match. Try a different country or search.
         </div>
+      )}
+      {catalogPages > 1 && (
+        <nav className="pagination" aria-label="Builder destination pages">
+          <button
+            className="chip"
+            disabled={catalogPage <= 1}
+            onClick={() => setCatalogPage(catalogPage - 1)}
+          >
+            Previous
+          </button>
+          <span>
+            Page {Math.min(catalogPage, catalogPages)} of {catalogPages}
+          </span>
+          <button
+            className="chip"
+            disabled={catalogPage >= catalogPages}
+            onClick={() => setCatalogPage(catalogPage + 1)}
+          >
+            Next destinations →
+          </button>
+        </nav>
       )}
     </>
   );
@@ -419,7 +491,7 @@ function Builder({
               onChange={(e) => setTrip({ ...trip, name: e.target.value })}
               onBlur={() => {
                 if (!trip.name.trim())
-                  setTrip({ ...trip, name: "My European escape" });
+                  setTrip({ ...trip, name: "My next adventure" });
               }}
             />
           </label>

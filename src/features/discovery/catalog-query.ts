@@ -90,8 +90,8 @@ export const normalize = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9 -]/g, "");
 export function searchIntent(q: string) {
-  let text = normalize(q),
-    cheap = /\b(cheap|cheapest|budget|affordable)\b/.test(text);
+  let text = normalize(q);
+  const cheap = /\b(cheap|cheapest|budget|affordable)\b/.test(text);
   text = text.replace(/\b(cheap|cheapest|budget|affordable)\b/g, "").trim();
   const region = regions.find(
     (r) => text.includes(normalize(r.name)) || text === r.id,

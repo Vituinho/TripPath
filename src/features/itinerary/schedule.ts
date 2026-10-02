@@ -1,4 +1,4 @@
-import { attractionById, cityById } from "@/data/travel";
+import { attractionById, cityById } from "@/data/travel-core";
 import type { Trip } from "@/types/trip";
 export interface ItineraryEvent {
   time: string;

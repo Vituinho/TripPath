@@ -13,7 +13,8 @@ import {
   Sparkles,
   Wallet,
 } from "lucide-react";
-import { countries, cityById, origins, photo } from "@/data/travel";
+import { countries, cityById, origins } from "@/data/travel-core";
+import { photo } from "@/data/images";
 import { preferencesSchema, type PreferencesForm } from "@/lib/validation";
 import { generateSuggestions } from "./trip-factory";
 import { calculateTrip } from "@/features/budget/cost-engine";
@@ -218,7 +219,7 @@ export function PlanningForm() {
           </div>
           <div className="form-section">
             <h3>
-              Where in Europe?{" "}
+              Where in the world?{" "}
               <span className="muted" style={{ fontWeight: 400 }}>
                 Optional · leave open to possibilities
               </span>

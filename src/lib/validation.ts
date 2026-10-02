@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { attractionById, cityById, origins } from "@/data/travel";
+import { attractionById, cityById, origins } from "@/data/travel-core";
 import { interests, styles } from "@/types/trip";
 export const destinationSchema = z
   .object({

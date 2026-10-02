@@ -10,10 +10,11 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { cityAttractions, cityById, countryById } from "@/data/travel";
+import { cityAttractions, cityById, countryById } from "@/data/travel-core";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
 import { money } from "@/lib/currency";
 import { styles, type TripDestination } from "@/types/trip";
+import { useCityDetails } from "./use-city-details";
 export function CityStop({
   destination,
   index,
@@ -32,8 +33,17 @@ export function CityStop({
   onMove: (direction: -1 | 1) => void;
 }) {
   const [expanded, setExpanded] = useState(false),
-    city = cityById[destination.cityId],
-    places = cityAttractions(city.id);
+    city = cityById[destination.cityId];
+  const details = useCityDetails([city.id], expanded);
+  const places = cityAttractions(city.id).map((a) => {
+    const detail = details[city.id]?.attractions.find((p) => p.id === a.id);
+    return {
+      ...a,
+      image: detail?.image ?? city.image,
+      description: detail?.description ?? a.category,
+      rating: detail?.rating,
+    };
+  });
   return (
     <article className="panel city-stop">
       <div className="stop-top">
@@ -176,7 +186,7 @@ export function CityStop({
                       : "Free admission"}{" "}
                     · {Math.round(attraction.durationMinutes / 30) / 2}h ·{" "}
                     <Star size={9} style={{ display: "inline" }} />{" "}
-                    {attraction.rating.toFixed(1)}
+                    {attraction.rating?.toFixed(1) ?? "—"}
                   </small>
                   <p>
                     {attraction.category} · {money(attraction.localTransport)}{" "}

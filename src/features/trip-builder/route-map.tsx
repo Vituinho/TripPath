@@ -1,4 +1,4 @@
-import { cityById } from "@/data/travel";
+import { cityById } from "@/data/travel-core";
 import type { Trip } from "@/types/trip";
 export function RouteMap({ trip }: { trip: Trip }) {
   const stops = trip.destinations.map(

@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/empty-state";
 export default function NotFound() {
   return (
     <div className="container page-content">

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Copy, GitCompareArrows, Plus, Trash2 } from "lucide-react";
-import { cityById, countryById } from "@/data/travel";
+import { cityById, countryById } from "@/data/travel-core";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { money } from "@/lib/currency";
 import {
@@ -11,7 +11,7 @@ import {
   syncTrips,
   useTrips,
 } from "@/services/trip-storage";
-import { EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/empty-state";
 import type { Trip } from "@/types/trip";
 export function TripsLibrary() {
   const trips = useTrips(),

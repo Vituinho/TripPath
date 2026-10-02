@@ -7,7 +7,7 @@ import {
   Plane,
   TrainFront,
 } from "lucide-react";
-import { cityById, countryById } from "@/data/travel";
+import { cityById, countryById } from "@/data/travel-core";
 import { calculateTrip, costLabels } from "@/features/budget/cost-engine";
 import { generateItinerary } from "@/features/itinerary/schedule";
 import { money } from "@/lib/currency";

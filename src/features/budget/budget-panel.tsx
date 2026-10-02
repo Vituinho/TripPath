@@ -74,7 +74,14 @@ export function BudgetPanel({
           <Info size={11} style={{ display: "inline", marginRight: 4 }} />
           Seeded estimates, not live quotes. Rooms shared by up to 2 travelers.{" "}
           {cost.nights} paid nights. Insurance: {money(18)} and miscellaneous:{" "}
-          {money(30)} per person/day.
+          {money(
+            cost.days
+              ? cost.breakdown.miscellaneous / cost.days / trip.travelers
+              : 0,
+          )}{" "}
+          per person/day on average, based on your cities. Tickets follow your
+          selected attractions; regional allowances shown in discovery are
+          replaced by your route segments here.
         </p>
       </aside>
       <div className="mobile-budget">
