@@ -1,10 +1,9 @@
 import { getDb } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
-import { calculateTrip } from "@/features/budget/cost-engine";
 import { tripSchema } from "@/lib/validation";
 import { endDate } from "@/lib/trip-dates";
 import { loadCatalog } from "./catalog-repository";
-import { createMockTravelProvider } from "./travel-provider";
+import { getTripPrices } from "./trip-prices";
 import type { Trip } from "@/types/trip";
 const include = {
   destinations: {
@@ -83,15 +82,7 @@ export async function saveTrip(input: Trip, ownerId: string) {
       "The edit timestamp is ahead of the server. Check your device clock.",
     );
   // Client totals and snapshots are never accepted as the persisted budget.
-  const cost = calculateTrip(
-    trip,
-    createMockTravelProvider(
-      cityIndex,
-      snapshot.flightProfiles,
-      snapshot.seededRoutes,
-    ),
-    { catalog: { cities: cityIndex, attractions: attractionIndex } },
-  );
+  const { cost } = await getTripPrices(trip);
   return db.$transaction(
     async (tx) => {
       // Serialize concurrent writes to the same draft, including its first insert.

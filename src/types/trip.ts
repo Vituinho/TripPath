@@ -1,4 +1,5 @@
 import type { PriceLevel, RegionId } from "./catalog";
+import type { QuoteProvenance } from "@/services/provider-contracts";
 export const styles = ["Budget", "Comfort", "Premium"] as const;
 export type TravelStyle = (typeof styles)[number];
 export const interests = [
@@ -120,4 +121,5 @@ export interface TripCost {
   nights: number;
   breakdown: CostBreakdown;
   segments: TransportSegment[];
+  sourceInfo?: Record<keyof CostBreakdown, QuoteProvenance[]>;
 }

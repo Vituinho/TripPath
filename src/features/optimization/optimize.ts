@@ -8,8 +8,11 @@ export interface Optimization {
   savings: number;
   trip: Trip;
 }
-export function optimizeTrip(trip: Trip): Optimization[] {
-  const current = calculateTrip(trip),
+export function optimizeTrip(
+  trip: Trip,
+  calculate = calculateTrip,
+): Optimization[] {
+  const current = calculate(trip),
     suggestions: Optimization[] = [];
   const add = (
     id: string,
@@ -17,7 +20,7 @@ export function optimizeTrip(trip: Trip): Optimization[] {
     description: string,
     candidate: Trip,
   ) => {
-    const savings = current.total - calculateTrip(candidate).total;
+    const savings = current.total - calculate(candidate).total;
     if (savings > 0)
       suggestions.push({ id, title, description, savings, trip: candidate });
   };

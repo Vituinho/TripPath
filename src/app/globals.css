@@ -1,5 +1,31 @@
 @import "tailwindcss";
 
+.quote-status {
+  min-height: 14px;
+  margin: 0 0 8px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.source-badge {
+  font-size: 8px;
+  border-radius: 4px;
+  padding: 2px 4px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  display: inline-block;
+  margin-left: 3px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.source-badge.live {
+  color: var(--brand);
+  background: #dfeadd;
+}
+.source-badge.cached {
+  color: #315878;
+  background: #e5edf4;
+}
+
 .currency-selector {
   display: grid;
   gap: 1px;

@@ -20,7 +20,10 @@ export async function resolveOwner(create = false) {
         token,
         owner: {
           kind: "device" as const,
-          id: createHash("sha256").update(token).digest("hex"),
+          // Preserve opaque UUID sessions issued by the earlier TripPath version.
+          id: /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(token)
+            ? token
+            : createHash("sha256").update(token).digest("hex"),
         },
       }
     : undefined;

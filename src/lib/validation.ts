@@ -2,12 +2,25 @@ import { z } from "zod";
 import { attractionById, origins } from "@/data/travel-core";
 import { interests, styles } from "@/types/trip";
 import { isDate } from "./trip-dates";
+import { provenanceSchema } from "@/services/provider-contracts";
 const transportOptionSchema = z.object({
   mode: z.enum(["Train", "Flight", "Bus"]),
   cost: z.number().nonnegative(),
   minutes: z.number().int().nonnegative(),
 });
 export const tripCostSchema = z.object({
+  sourceInfo: z
+    .object({
+      flights: z.array(provenanceSchema),
+      accommodation: z.array(provenanceSchema),
+      intercityTransport: z.array(provenanceSchema),
+      localTransport: z.array(provenanceSchema),
+      food: z.array(provenanceSchema),
+      attractions: z.array(provenanceSchema),
+      insurance: z.array(provenanceSchema),
+      miscellaneous: z.array(provenanceSchema),
+    })
+    .optional(),
   total: z.number().nonnegative(),
   remaining: z.number(),
   days: z.number().int().nonnegative(),

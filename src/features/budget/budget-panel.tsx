@@ -1,6 +1,8 @@
 "use client";
 import { ArrowDown, Info, Sparkles, Wallet } from "lucide-react";
-import { calculateTrip, costLabels } from "./cost-engine";
+import { costLabels } from "./cost-engine";
+import { useCostCalculator } from "./quote-context";
+import { SourceBadge } from "@/components/source-badge";
 import { useMoney } from "@/components/currency-provider";
 import type { CostBreakdown, Trip } from "@/types/trip";
 export function BudgetPanel({
@@ -11,6 +13,7 @@ export function BudgetPanel({
   onOptimize: () => void;
 }) {
   const { money } = useMoney();
+  const calculateTrip = useCostCalculator();
   const cost = calculateTrip(trip),
     over = cost.remaining < 0;
   return (
@@ -52,7 +55,12 @@ export function BudgetPanel({
         </div>
         {(Object.keys(costLabels) as (keyof CostBreakdown)[]).map((key) => (
           <div className="cost-row" key={key}>
-            <span>{costLabels[key]}</span>
+            <span>
+              {costLabels[key]}{" "}
+              {cost.breakdown[key] > 0 && (
+                <SourceBadge sources={cost.sourceInfo?.[key]} />
+              )}
+            </span>
             <strong>{money(cost.breakdown[key])}</strong>
           </div>
         ))}
@@ -73,8 +81,9 @@ export function BudgetPanel({
         </button>
         <p className="estimate-note">
           <Info size={11} style={{ display: "inline", marginRight: 4 }} />
-          Seeded estimates, not live quotes. Rooms shared by up to 2 travelers.{" "}
-          {cost.nights} paid nights. Insurance: {money(18)} and miscellaneous:{" "}
+          Price sources are shown above; reference quotes are not reservations.
+          Rooms shared by up to 2 travelers. {cost.nights} paid nights.
+          Insurance: {money(18)} and miscellaneous:{" "}
           {money(
             cost.days
               ? cost.breakdown.miscellaneous / cost.days / trip.travelers

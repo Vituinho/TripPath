@@ -34,6 +34,7 @@ export async function resolveQuotes<
   ttl: number;
   schema: z.ZodType<T[]>;
   live?: (signal: AbortSignal) => Promise<unknown>;
+  fallbackReason?: string;
   fallback: () => Promise<T[]>;
   cache?: CacheStore;
 }): Promise<T[]> {
@@ -50,7 +51,7 @@ export async function resolveQuotes<
   const pending = inFlight.get(key);
   if (pending) return pending as Promise<T[]>;
   const operation = (async () => {
-    let reason = "not-configured";
+    let reason = options.fallbackReason ?? "not-configured";
     if (options.live) {
       try {
         const controller = new AbortController();

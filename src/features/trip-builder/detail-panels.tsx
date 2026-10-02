@@ -9,11 +9,18 @@ import {
   TrainFront,
 } from "lucide-react";
 import { cityById, countryById } from "@/data/travel-core";
-import { calculateTrip, costLabels } from "@/features/budget/cost-engine";
+import { costLabels } from "@/features/budget/cost-engine";
+import {
+  useCostCalculator,
+  useCostQuotes,
+} from "@/features/budget/quote-context";
+import { hotelSearch, searchKey } from "@/services/price-queries";
+import { SourceBadge } from "@/components/source-badge";
 import { generateItinerary } from "@/features/itinerary/schedule";
 import { useMoney } from "@/components/currency-provider";
 import type { CostBreakdown, TransportMode, Trip } from "@/types/trip";
 export function Overview({ trip }: { trip: Trip }) {
+  const calculateTrip = useCostCalculator();
   const { money } = useMoney();
   const cost = calculateTrip(trip),
     countries = [
@@ -172,6 +179,7 @@ export function TransportPanel({
   trip: Trip;
   onChange: (key: string, mode: TransportMode) => void;
 }) {
+  const calculateTrip = useCostCalculator();
   const { money } = useMoney();
   const cost = calculateTrip(trip);
   return (
@@ -230,6 +238,7 @@ export function TransportPanel({
   );
 }
 export function HotelsPanel({ trip }: { trip: Trip }) {
+  const quotes = useCostQuotes();
   const { money } = useMoney();
   return (
     <>
@@ -247,6 +256,11 @@ export function HotelsPanel({ trip }: { trip: Trip }) {
           nights =
             destination.days - (index === trip.destinations.length - 1 ? 1 : 0),
           rooms = Math.ceil(trip.travelers / 2);
+        const quote = quotes?.hotels.find(
+          (quote) => quote.searchKey === searchKey(hotelSearch(trip, index)),
+        );
+        const nightlyPrice =
+          quote?.amountBRL ?? city.rates[destination.style].accommodation;
         return (
           <div className="panel transport-card" key={city.id}>
             <h3>
@@ -266,21 +280,41 @@ export function HotelsPanel({ trip }: { trip: Trip }) {
             <div className="cost-row">
               <span>
                 {rooms} room{rooms > 1 && "s"} × {nights} nights ×{" "}
-                {money(city.rates[destination.style].accommodation)}
+                {money(nightlyPrice)}
               </span>
-              <strong>
-                {money(
-                  rooms * nights * city.rates[destination.style].accommodation,
-                )}
-              </strong>
+              <strong>{money(rooms * nights * nightlyPrice)}</strong>
             </div>
+            <SourceBadge
+              sources={
+                quote
+                  ? [quote.quote.provenance]
+                  : [
+                      {
+                        source: "estimated",
+                        provider: "TripPath catalog",
+                        updatedAt: null,
+                        checkedAt: null,
+                      },
+                    ]
+              }
+            />
+            {quote?.quote.bookingUrl && (
+              <a
+                className="text-link"
+                href={quote.quote.bookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View {quote.quote.name} →
+              </a>
+            )}
           </div>
         );
       })}
       <div className="notice">
         <Info size={15} />
-        Accommodation categories are budget estimates. Live hotels and
-        reservations will be added through a dedicated provider.
+        Accommodation profiles are estimates unless a live or cached hotel quote
+        is shown. Confirm availability before reserving.
       </div>
     </>
   );
@@ -325,6 +359,7 @@ export function FoodPanel({ trip }: { trip: Trip }) {
   );
 }
 export function BudgetDetail({ trip }: { trip: Trip }) {
+  const calculateTrip = useCostCalculator();
   const { money } = useMoney();
   const cost = calculateTrip(trip),
     colors = [
@@ -370,6 +405,11 @@ export function BudgetDetail({ trip }: { trip: Trip }) {
               }}
             />
             {costLabels[key as keyof CostBreakdown]}
+            {amount > 0 && (
+              <SourceBadge
+                sources={cost.sourceInfo?.[key as keyof CostBreakdown]}
+              />
+            )}
           </span>
           <strong>{money(amount)}</strong>
         </div>

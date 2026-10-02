@@ -18,7 +18,7 @@ import {
 import { cityById, countries, countryById, origins } from "@/data/travel-core";
 import { useMoney } from "@/components/currency-provider";
 import {
-  calculateTrip,
+  calculateTrip as calculateBase,
   destinationDailyCost,
 } from "@/features/budget/cost-engine";
 import { BudgetPanel } from "@/features/budget/budget-panel";
@@ -47,6 +47,7 @@ import type { Trip, TripDestination } from "@/types/trip";
 import { useCityDetails } from "./use-city-details";
 import { fetchCatalog } from "./catalog-gate";
 import { useAutosave } from "./use-autosave";
+import { QuoteContext, useQuoteLoader } from "@/features/budget/quote-context";
 import { styles } from "@/types/trip";
 const subscribeHydration = () => () => {};
 export function BuilderEntry({ id }: { id?: string }) {
@@ -197,6 +198,13 @@ function Builder({
     } | null>(null),
     [notice, setNotice] = useState(""),
     [saving, setSaving] = useState(false);
+  const {
+    quotes,
+    loading: quotesLoading,
+    error: quotesError,
+  } = useQuoteLoader(trip);
+  const calculateTrip = (candidate: Trip) =>
+    calculateBase(candidate, undefined, { quotes });
   const cost = calculateTrip(trip);
   const autosave = useAutosave(trip);
   useEffect(() => {
@@ -519,420 +527,428 @@ function Builder({
     </div>
   ));
   return (
-    <div className="builder-wrap">
-      <div className="builder-top">
-        <div>
-          <p className="eyebrow">YOUR NEXT CHAPTER / TRIP BUILDER</p>
-          <label>
-            <span className="sr-only">Trip name</span>
-            <input
-              className="builder-title-input"
-              maxLength={100}
-              value={trip.name}
-              onChange={(e) =>
-                setTrip({
-                  ...trip,
-                  name: e.target.value,
-                  updatedAt: new Date().toISOString(),
-                })
-              }
-              onBlur={() => {
-                if (!trip.name.trim())
+    <QuoteContext.Provider value={quotes}>
+      <div className="builder-wrap">
+        <div className="builder-top">
+          <div>
+            <p className="eyebrow">YOUR NEXT CHAPTER / TRIP BUILDER</p>
+            <label>
+              <span className="sr-only">Trip name</span>
+              <input
+                className="builder-title-input"
+                maxLength={100}
+                value={trip.name}
+                onChange={(e) =>
                   setTrip({
                     ...trip,
-                    name: "My next adventure",
+                    name: e.target.value,
                     updatedAt: new Date().toISOString(),
-                  });
-              }}
-            />
-          </label>
-          <p>
-            {editing
-              ? "Your saved trip, with room for new ideas."
-              : "Follow your curiosity. Keep your budget in view."}
-          </p>
-        </div>
-        <div className="builder-top-actions">
-          <span
-            className={`autosave-status ${autosave.status}`}
-            role="status"
-            title={autosave.error}
-          >
-            {autosave.status === "pending"
-              ? "Changes pending…"
-              : autosave.status === "saving"
-                ? "Saving…"
-                : autosave.status === "saved"
-                  ? "Saved"
-                  : autosave.status === "local"
-                    ? "Saved on device"
-                    : autosave.status === "failed"
-                      ? "Save failed · retry"
-                      : "Local draft"}
-          </span>
-          <Link className="button button-outline button-small" href="/trips">
-            My trips
-          </Link>
-          <button
-            className="button button-small"
-            onClick={save}
-            disabled={saving}
-          >
-            <Save size={14} />
-            {saving ? "Saving…" : "Save trip"}
-          </button>
-        </div>
-      </div>
-      {notice && (
-        <div
-          className={`notice ${notice.includes("failed") || notice.includes("Could not") ? "error" : ""}`}
-          role="status"
-        >
-          {notice}
-          <Link className="text-link" href="/trips">
-            My trips →
-          </Link>
-        </div>
-      )}
-      <div className="builder-layout">
-        <div className="builder-main">
-          <div className="panel trip-settings">
-            <label className="field">
-              Flying from
-              <select
-                value={trip.origin}
-                onChange={(e) =>
-                  update(
-                    { ...trip, origin: e.target.value },
-                    "Changed departure city",
-                  )
+                  })
                 }
-              >
-                {Object.keys(origins).map((origin) => (
-                  <option key={origin}>{origin}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Departure date
-              <input
-                type="date"
-                value={trip.startDate}
-                onChange={(e) =>
-                  update(
-                    { ...trip, startDate: e.target.value },
-                    "Dates updated",
-                  )
-                }
-              />
-            </label>
-            <label className="field">
-              Travelers
-              <input
-                type="number"
-                min={1}
-                max={12}
-                value={trip.travelers}
-                onChange={(e) =>
-                  update(
-                    {
+                onBlur={() => {
+                  if (!trip.name.trim())
+                    setTrip({
                       ...trip,
-                      travelers: Math.max(
-                        1,
-                        Math.min(12, Math.round(Number(e.target.value) || 1)),
-                      ),
-                    },
-                    "Updated traveler count",
-                  )
-                }
+                      name: "My next adventure",
+                      updatedAt: new Date().toISOString(),
+                    });
+                }}
               />
             </label>
-            <label className="field">
-              Budget · BRL
-              <input
-                type="number"
-                min={1000}
-                max={1000000}
-                step={500}
-                value={trip.budget}
-                onChange={(e) =>
-                  update(
-                    {
-                      ...trip,
-                      budget: Math.max(
-                        1000,
-                        Math.min(
-                          1000000,
-                          Math.round(Number(e.target.value) || 1000),
-                        ),
-                      ),
-                    },
-                    "Budget updated",
-                  )
-                }
-              />
-            </label>
+            <p>
+              {editing
+                ? "Your saved trip, with room for new ideas."
+                : "Follow your curiosity. Keep your budget in view."}
+            </p>
           </div>
-          {trip.destinations.length > 0 && (
-            <div className="route-summary">
-              <Compass size={14} />
-              {trip.destinations.map((d, index) => (
-                <span key={d.cityId}>
-                  {index > 0 && <ArrowRight size={11} />}
-                  {countryById[cityById[d.cityId].countryId].flag}{" "}
-                  {cityById[d.cityId].name}
-                </span>
-              ))}
-              <span style={{ marginLeft: "auto" }}>{cost.days} days</span>
-            </div>
-          )}
+          <div className="builder-top-actions">
+            <span
+              className={`autosave-status ${autosave.status}`}
+              role="status"
+              title={autosave.error}
+            >
+              {autosave.status === "pending"
+                ? "Changes pending…"
+                : autosave.status === "saving"
+                  ? "Saving…"
+                  : autosave.status === "saved"
+                    ? "Saved"
+                    : autosave.status === "local"
+                      ? "Saved on device"
+                      : autosave.status === "failed"
+                        ? "Save failed · retry"
+                        : "Local draft"}
+            </span>
+            <Link className="button button-outline button-small" href="/trips">
+              My trips
+            </Link>
+            <button
+              className="button button-small"
+              onClick={save}
+              disabled={saving}
+            >
+              <Save size={14} />
+              {saving ? "Saving…" : "Save trip"}
+            </button>
+          </div>
+        </div>
+        {notice && (
           <div
-            className="builder-tabs"
-            role="tablist"
-            aria-label="Trip sections"
+            className={`notice ${notice.includes("failed") || notice.includes("Could not") ? "error" : ""}`}
+            role="status"
           >
-            {tabs.map((item) => (
-              <button
-                key={item.id}
-                role="tab"
-                aria-selected={tab === item.id}
-                className={tab === item.id ? "active" : ""}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-            <button
-              role="tab"
-              aria-selected={tab === "discover"}
-              className={tab === "discover" ? "active" : ""}
-              onClick={() => setTab("discover")}
-            >
-              <Plus size={12} />
-              Add cities
-            </button>
-            <button
-              role="tab"
-              aria-selected={tab === "optimize"}
-              className={tab === "optimize" ? "active" : ""}
-              onClick={() => setTab("optimize")}
-            >
-              <Sparkles size={12} />
-              Optimize
-            </button>
+            {notice}
+            <Link className="text-link" href="/trips">
+              My trips →
+            </Link>
           </div>
-          <div role="tabpanel" aria-label={tab}>
-            {tab === "discover" ? (
-              discover
-            ) : !trip.destinations.length ? (
-              <div className="empty-state">
-                <Map size={35} style={{ margin: "0 auto 20px" }} />
-                <h2>Your path starts with a place.</h2>
-                <p>
-                  Add a destination to see your route, daily plans, and costs
-                  come together.
-                </p>
-                <button className="button" onClick={() => setTab("discover")}>
-                  <Plus size={15} />
-                  Discover cities
-                </button>
+        )}
+        <p className="quote-status" role="status">
+          {quotesLoading ? "Checking prices…" : (quotesError ?? "")}
+        </p>
+        <div className="builder-layout">
+          <div className="builder-main">
+            <div className="panel trip-settings">
+              <label className="field">
+                Flying from
+                <select
+                  value={trip.origin}
+                  onChange={(e) =>
+                    update(
+                      { ...trip, origin: e.target.value },
+                      "Changed departure city",
+                    )
+                  }
+                >
+                  {Object.keys(origins).map((origin) => (
+                    <option key={origin}>{origin}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                Departure date
+                <input
+                  type="date"
+                  value={trip.startDate}
+                  onChange={(e) =>
+                    update(
+                      { ...trip, startDate: e.target.value },
+                      "Dates updated",
+                    )
+                  }
+                />
+              </label>
+              <label className="field">
+                Travelers
+                <input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={trip.travelers}
+                  onChange={(e) =>
+                    update(
+                      {
+                        ...trip,
+                        travelers: Math.max(
+                          1,
+                          Math.min(12, Math.round(Number(e.target.value) || 1)),
+                        ),
+                      },
+                      "Updated traveler count",
+                    )
+                  }
+                />
+              </label>
+              <label className="field">
+                Budget · BRL
+                <input
+                  type="number"
+                  min={1000}
+                  max={1000000}
+                  step={500}
+                  value={trip.budget}
+                  onChange={(e) =>
+                    update(
+                      {
+                        ...trip,
+                        budget: Math.max(
+                          1000,
+                          Math.min(
+                            1000000,
+                            Math.round(Number(e.target.value) || 1000),
+                          ),
+                        ),
+                      },
+                      "Budget updated",
+                    )
+                  }
+                />
+              </label>
+            </div>
+            {trip.destinations.length > 0 && (
+              <div className="route-summary">
+                <Compass size={14} />
+                {trip.destinations.map((d, index) => (
+                  <span key={d.cityId}>
+                    {index > 0 && <ArrowRight size={11} />}
+                    {countryById[cityById[d.cityId].countryId].flag}{" "}
+                    {cityById[d.cityId].name}
+                  </span>
+                ))}
+                <span style={{ marginLeft: "auto" }}>{cost.days} days</span>
               </div>
-            ) : (
-              <>
-                {tab === "route" && (
-                  <>
-                    <div className="section-subheading">
-                      <div>
-                        <h2>Your route. Your rhythm.</h2>
-                        <p>
-                          Set your days, choose your style, and add the
-                          must-sees.
-                        </p>
-                      </div>
-                      <button
-                        className="button button-outline button-small"
-                        onClick={() => setTab("discover")}
-                      >
-                        <Plus size={13} />
-                        Add a city
-                      </button>
-                    </div>
-                    {cityStops}
-                  </>
-                )}
-                {tab === "overview" && <Overview trip={trip} />}
-                {tab === "itinerary" && (
-                  <>
-                    <div className="settings-row">
-                      <label className="field">
-                        Daily pace
-                        <select
-                          value={trip.pace}
-                          onChange={(e) =>
-                            update(
-                              { ...trip, pace: e.target.value as Trip["pace"] },
-                              "Itinerary pace updated",
-                            )
-                          }
-                        >
-                          <option>Relaxed</option>
-                          <option>Balanced</option>
-                          <option>Fast</option>
-                        </select>
-                      </label>
-                      <p style={{ fontSize: 11 }}>
-                        Relaxed: up to 2 visits · Balanced: 3 · Fast: 4
-                      </p>
-                    </div>
-                    <ItineraryPanel
-                      trip={trip}
-                      onSelectCity={(id) => {
-                        setSelectedCity(id);
-                        setTab("map");
-                      }}
-                    />
-                  </>
-                )}
-                {tab === "map" && (
-                  <>
-                    <div className="section-subheading">
-                      <div>
-                        <h2>See the bigger picture.</h2>
-                        <p>
-                          Every stop, connected. Reorder cities in Your route.
-                        </p>
-                      </div>
-                    </div>
-                    <RouteMap
-                      trip={trip}
-                      selectedCity={selectedCity}
-                      onSelectCity={setSelectedCity}
-                    />
-                  </>
-                )}
-                {tab === "budget" && <BudgetDetail trip={trip} />}
-                {tab === "hotels" && <HotelsPanel trip={trip} />}
-                {tab === "food" && <FoodPanel trip={trip} />}
-                {tab === "transport" && (
-                  <TransportPanel
-                    trip={trip}
-                    onChange={(key, mode) =>
-                      update(
-                        {
-                          ...trip,
-                          transportPreferences: {
-                            ...trip.transportPreferences,
-                            [key]: mode,
-                          },
-                        },
-                        `Switched to ${mode.toLowerCase()}`,
-                      )
-                    }
-                  />
-                )}
-                {tab === "attractions" && (
-                  <>
-                    <div className="section-subheading">
-                      <div>
-                        <h2>Moments worth making time for.</h2>
-                        <p>
-                          Open each city’s must-sees to select paid and free
-                          attractions.
-                        </p>
-                      </div>
-                    </div>
-                    {cityStops}
-                  </>
-                )}
-                {tab === "optimize" && (
-                  <>
-                    <div className="section-subheading">
-                      <div>
-                        <h2>A little less spend. Just as much trip.</h2>
-                        <p>
-                          {cost.remaining < 0
-                            ? `You’re ${money(-cost.remaining)} over budget. Here are some ways to make room.`
-                            : "Explore the trade-offs. Apply only the changes that suit you."}
-                        </p>
-                      </div>
-                    </div>
-                    {optimizeTrip(trip).map((suggestion) => (
-                      <div
-                        className="panel optimization-card"
-                        key={suggestion.id}
-                      >
+            )}
+            <div
+              className="builder-tabs"
+              role="tablist"
+              aria-label="Trip sections"
+            >
+              {tabs.map((item) => (
+                <button
+                  key={item.id}
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  className={tab === item.id ? "active" : ""}
+                  onClick={() => setTab(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <button
+                role="tab"
+                aria-selected={tab === "discover"}
+                className={tab === "discover" ? "active" : ""}
+                onClick={() => setTab("discover")}
+              >
+                <Plus size={12} />
+                Add cities
+              </button>
+              <button
+                role="tab"
+                aria-selected={tab === "optimize"}
+                className={tab === "optimize" ? "active" : ""}
+                onClick={() => setTab("optimize")}
+              >
+                <Sparkles size={12} />
+                Optimize
+              </button>
+            </div>
+            <div role="tabpanel" aria-label={tab}>
+              {tab === "discover" ? (
+                discover
+              ) : !trip.destinations.length ? (
+                <div className="empty-state">
+                  <Map size={35} style={{ margin: "0 auto 20px" }} />
+                  <h2>Your path starts with a place.</h2>
+                  <p>
+                    Add a destination to see your route, daily plans, and costs
+                    come together.
+                  </p>
+                  <button className="button" onClick={() => setTab("discover")}>
+                    <Plus size={15} />
+                    Discover cities
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {tab === "route" && (
+                    <>
+                      <div className="section-subheading">
                         <div>
-                          <h3>{suggestion.title}</h3>
-                          <p>{suggestion.description}</p>
-                        </div>
-                        <div className="saving">
-                          <small>YOU COULD SAVE</small>
-                          {money(suggestion.savings)}
+                          <h2>Your route. Your rhythm.</h2>
+                          <p>
+                            Set your days, choose your style, and add the
+                            must-sees.
+                          </p>
                         </div>
                         <button
-                          className="button button-small"
-                          onClick={() =>
-                            update(suggestion.trip, suggestion.title)
-                          }
+                          className="button button-outline button-small"
+                          onClick={() => setTab("discover")}
                         >
-                          Apply
-                          <Check size={13} />
+                          <Plus size={13} />
+                          Add a city
                         </button>
                       </div>
-                    ))}
-                    {!optimizeTrip(trip).length && (
-                      <div className="notice">
-                        Your route is already using the lowest available seeded
-                        costs.
+                      {cityStops}
+                    </>
+                  )}
+                  {tab === "overview" && <Overview trip={trip} />}
+                  {tab === "itinerary" && (
+                    <>
+                      <div className="settings-row">
+                        <label className="field">
+                          Daily pace
+                          <select
+                            value={trip.pace}
+                            onChange={(e) =>
+                              update(
+                                {
+                                  ...trip,
+                                  pace: e.target.value as Trip["pace"],
+                                },
+                                "Itinerary pace updated",
+                              )
+                            }
+                          >
+                            <option>Relaxed</option>
+                            <option>Balanced</option>
+                            <option>Fast</option>
+                          </select>
+                        </label>
+                        <p style={{ fontSize: 11 }}>
+                          Relaxed: up to 2 visits · Balanced: 3 · Fast: 4
+                        </p>
                       </div>
-                    )}
-                    <button
-                      className="button button-outline"
-                      onClick={() => {
-                        try {
-                          storeTrip(trip);
-                          router.push(`/compare?ids=${trip.id}`);
-                        } catch {
-                          setNotice(
-                            "Could not save a comparison copy on this device.",
-                          );
-                        }
-                      }}
-                    >
-                      <GitCompareArrows size={15} />
-                      Compare with another trip
-                    </button>
-                  </>
-                )}
-              </>
-            )}
+                      <ItineraryPanel
+                        trip={trip}
+                        onSelectCity={(id) => {
+                          setSelectedCity(id);
+                          setTab("map");
+                        }}
+                      />
+                    </>
+                  )}
+                  {tab === "map" && (
+                    <>
+                      <div className="section-subheading">
+                        <div>
+                          <h2>See the bigger picture.</h2>
+                          <p>
+                            Every stop, connected. Reorder cities in Your route.
+                          </p>
+                        </div>
+                      </div>
+                      <RouteMap
+                        trip={trip}
+                        selectedCity={selectedCity}
+                        onSelectCity={setSelectedCity}
+                      />
+                    </>
+                  )}
+                  {tab === "budget" && <BudgetDetail trip={trip} />}
+                  {tab === "hotels" && <HotelsPanel trip={trip} />}
+                  {tab === "food" && <FoodPanel trip={trip} />}
+                  {tab === "transport" && (
+                    <TransportPanel
+                      trip={trip}
+                      onChange={(key, mode) =>
+                        update(
+                          {
+                            ...trip,
+                            transportPreferences: {
+                              ...trip.transportPreferences,
+                              [key]: mode,
+                            },
+                          },
+                          `Switched to ${mode.toLowerCase()}`,
+                        )
+                      }
+                    />
+                  )}
+                  {tab === "attractions" && (
+                    <>
+                      <div className="section-subheading">
+                        <div>
+                          <h2>Moments worth making time for.</h2>
+                          <p>
+                            Open each city’s must-sees to select paid and free
+                            attractions.
+                          </p>
+                        </div>
+                      </div>
+                      {cityStops}
+                    </>
+                  )}
+                  {tab === "optimize" && (
+                    <>
+                      <div className="section-subheading">
+                        <div>
+                          <h2>A little less spend. Just as much trip.</h2>
+                          <p>
+                            {cost.remaining < 0
+                              ? `You’re ${money(-cost.remaining)} over budget. Here are some ways to make room.`
+                              : "Explore the trade-offs. Apply only the changes that suit you."}
+                          </p>
+                        </div>
+                      </div>
+                      {optimizeTrip(trip, calculateTrip).map((suggestion) => (
+                        <div
+                          className="panel optimization-card"
+                          key={suggestion.id}
+                        >
+                          <div>
+                            <h3>{suggestion.title}</h3>
+                            <p>{suggestion.description}</p>
+                          </div>
+                          <div className="saving">
+                            <small>YOU COULD SAVE</small>
+                            {money(suggestion.savings)}
+                          </div>
+                          <button
+                            className="button button-small"
+                            onClick={() =>
+                              update(suggestion.trip, suggestion.title)
+                            }
+                          >
+                            Apply
+                            <Check size={13} />
+                          </button>
+                        </div>
+                      ))}
+                      {!optimizeTrip(trip, calculateTrip).length && (
+                        <div className="notice">
+                          Your route is already using the lowest available
+                          seeded costs.
+                        </div>
+                      )}
+                      <button
+                        className="button button-outline"
+                        onClick={() => {
+                          try {
+                            storeTrip(trip);
+                            router.push(`/compare?ids=${trip.id}`);
+                          } catch {
+                            setNotice(
+                              "Could not save a comparison copy on this device.",
+                            );
+                          }
+                        }}
+                      >
+                        <GitCompareArrows size={15} />
+                        Compare with another trip
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </div>
+          <BudgetPanel
+            trip={trip}
+            onOptimize={() => {
+              setTab("optimize");
+              document
+                .querySelector(".builder-tabs")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          />
         </div>
-        <BudgetPanel
-          trip={trip}
-          onOptimize={() => {
-            setTab("optimize");
-            document
-              .querySelector(".builder-tabs")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }}
-        />
+        {impact && (
+          <div className="price-toast" role="status">
+            <span>{impact.label}</span>
+            <strong>
+              {impact.delta ? signedMoney(impact.delta) : "No cost change"}
+            </strong>
+            <small>New total: {money(impact.total)}</small>
+            <button
+              aria-label="Dismiss price update"
+              onClick={() => setImpact(null)}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
       </div>
-      {impact && (
-        <div className="price-toast" role="status">
-          <span>{impact.label}</span>
-          <strong>
-            {impact.delta ? signedMoney(impact.delta) : "No cost change"}
-          </strong>
-          <small>New total: {money(impact.total)}</small>
-          <button
-            aria-label="Dismiss price update"
-            onClick={() => setImpact(null)}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
-    </div>
+    </QuoteContext.Provider>
   );
 }

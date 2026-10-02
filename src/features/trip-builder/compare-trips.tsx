@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { cityById, countryById } from "@/data/travel-core";
-import { calculateTrip } from "@/features/budget/cost-engine";
+import { calculateTrip as calculateEstimate } from "@/features/budget/cost-engine";
 import { duration } from "./detail-panels";
 import { useMoney } from "@/components/currency-provider";
 import { syncTrips, useTrips } from "@/services/trip-storage";
 import { EmptyState } from "@/components/empty-state";
 import type { Trip } from "@/types/trip";
 export function CompareTrips() {
+  const calculateTrip = (trip: Trip) =>
+    trip.costSnapshot ?? calculateEstimate(trip);
   const { money } = useMoney();
   const params = useSearchParams(),
     trips = useTrips(),

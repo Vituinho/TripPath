@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Copy, GitCompareArrows, Plus, Trash2 } from "lucide-react";
 import { cityById, countryById } from "@/data/travel-core";
-import { calculateTrip } from "@/features/budget/cost-engine";
+import { calculateTrip as calculateEstimate } from "@/features/budget/cost-engine";
 import { useMoney } from "@/components/currency-provider";
 import {
   deleteTrip,
@@ -15,6 +15,8 @@ import {
 import { EmptyState } from "@/components/empty-state";
 import type { Trip } from "@/types/trip";
 export function TripsLibrary() {
+  const calculateTrip = (trip: Trip) =>
+    trip.costSnapshot ?? calculateEstimate(trip);
   const { money } = useMoney();
   const trips = useTrips(),
     [selected, setSelected] = useState<string[]>([]),
