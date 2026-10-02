@@ -1,4 +1,5 @@
 "use client";
+import { TravelImage } from "@/components/travel-image";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -93,16 +94,16 @@ export function BuilderEntry({ id }: { id?: string }) {
         : "Comfort",
       travelers: Math.max(
         1,
-        Math.min(12, Number(params.get("travelers")) || 1),
+        Math.min(12, Math.floor(Number(params.get("travelers"))) || 1),
       ),
       budget: Math.max(
         1000,
-        Math.min(1000000, Number(params.get("budget")) || 15000),
+        Math.min(1000000, Math.floor(Number(params.get("budget"))) || 15000),
       ),
     };
     const requestedDays = Math.max(
       1,
-      Math.min(30, Number(params.get("days")) || 0),
+      Math.min(30, Math.floor(Number(params.get("days"))) || 0),
     );
     if (template)
       return templateTrip(
@@ -357,7 +358,7 @@ function Builder({
               className={`add-city-card ${selected ? "selected-city" : ""}`}
               key={city.id}
             >
-              <img src={city.image} alt={city.name} loading="lazy" />
+              <TravelImage src={city.image} alt={city.name} loading="lazy" />
               <div className="card-body">
                 <p className="eyebrow">
                   {countryById[city.countryId].flag}{" "}

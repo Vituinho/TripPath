@@ -6,7 +6,9 @@ import {
   type SearchParams,
 } from "@/features/discovery/catalog-query";
 import { DiscoveryFilters, queryHref } from "@/features/discovery/components";
-import { describeRoute } from "@/features/discovery/routes";
+import { describeRoute, longestRouteStay } from "@/features/discovery/routes";
+import { originLocations } from "@/data/origin-locations";
+import { priceRank } from "@/features/budget/price-levels";
 import { RouteCard } from "@/components/ui";
 import Link from "next/link";
 export const metadata = { title: "Global routes for every budget" };
@@ -21,7 +23,7 @@ export default async function RoutesPage({
   const results = routeTemplates
     .filter(
       (r) =>
-        r.cityIds.length <= q.days &&
+        (q.sort === "longest-stay" || r.cityIds.length <= q.days) &&
         (!region ||
           r.cityIds.every((id) => cityById[id].regionId === region)) &&
         (!q.country ||
@@ -39,19 +41,33 @@ export default async function RoutesPage({
             ].join(" "),
           ).includes(intent.text)),
     )
-    .map((r) => describeRoute(r.id, q, q.days))
+    .map((r) => {
+      const longestDays =
+        q.sort === "longest-stay" ? longestRouteStay(r.id, q) : undefined;
+      return { ...describeRoute(r.id, q, longestDays || q.days), longestDays };
+    })
     .filter(
       (r) =>
         (!q.levels.length || q.levels.includes(r.priceLevel)) &&
+        (q.sort !== "longest-stay" || (r.longestDays ?? 0) > 0) &&
         (!q.onlyAffordable || r.high <= q.budget) &&
-        (!intent.cheap || r.cost.total <= 8500) &&
-        (!q.international || r.countries.some((c) => c.id !== "brazil")),
+        (!intent.cheap || priceRank(r.priceLevel) <= 2) &&
+        (!q.international ||
+          r.countries.some(
+            (c) => c.id !== originLocations[q.origin].countryId,
+          )),
     );
-  results.sort((a, b) =>
-    q.sort === "total-desc"
-      ? b.cost.total - a.cost.total
-      : a.cost.total - b.cost.total,
-  );
+  results.sort((a, b) => {
+    if (q.sort === "total-desc") return b.cost.total - a.cost.total;
+    if (q.sort === "daily-asc") return a.dailyCost - b.dailyCost;
+    if (q.sort === "travel-time") return a.travelMinutes - b.travelMinutes;
+    if (q.sort === "longest-stay")
+      return (
+        (b.longestDays ?? 0) - (a.longestDays ?? 0) ||
+        a.cost.total - b.cost.total
+      );
+    return a.cost.total - b.cost.total;
+  });
   const pages = Math.max(1, Math.ceil(results.length / 9)),
     page = Math.min(q.page, pages);
   return (
@@ -77,7 +93,7 @@ export default async function RoutesPage({
             <RouteCard
               templateId={r.template.id}
               preferences={q}
-              days={q.days}
+              days={r.cost.days}
               index={i}
               key={r.template.id}
             />

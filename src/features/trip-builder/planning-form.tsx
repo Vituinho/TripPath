@@ -1,4 +1,5 @@
 "use client";
+import { TravelImage } from "@/components/travel-image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { countries, cityById, origins } from "@/data/travel-core";
 import { photo } from "@/data/images";
+import { regions } from "@/data/regions";
 import { preferencesSchema, type PreferencesForm } from "@/lib/validation";
 import { generateSuggestions } from "./trip-factory";
 import { calculateTrip } from "@/features/budget/cost-engine";
@@ -22,6 +24,7 @@ import { storeTrip } from "@/services/trip-storage";
 import { money } from "@/lib/currency";
 import { interests, type Interest, type Trip } from "@/types/trip";
 export function PlanningForm() {
+  const [region, setRegion] = useState("");
   const router = useRouter(),
     [selectedInterests, setInterests] = useState<Interest[]>([
       "food",
@@ -72,7 +75,11 @@ export function PlanningForm() {
           interests: selectedInterests,
         },
         days,
-        selectedCountries,
+        selectedCountries.length
+          ? selectedCountries
+          : countries
+              .filter((c) => !region || c.regionId === region)
+              .map((c) => c.id),
       ),
     );
     setCompareIds([]);
@@ -224,24 +231,43 @@ export function PlanningForm() {
                 Optional · leave open to possibilities
               </span>
             </h3>
+            <label className="field">
+              Region
+              <select
+                value={region}
+                onChange={(e) => {
+                  setRegion(e.target.value);
+                  setCountries([]);
+                }}
+              >
+                <option value="">All regions</option>
+                {regions.map((r) => (
+                  <option value={r.id} key={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="tag-row">
-              {countries.map((country) => (
-                <button
-                  className={`chip ${selectedCountries.includes(country.id) ? "selected" : ""}`}
-                  aria-pressed={selectedCountries.includes(country.id)}
-                  type="button"
-                  key={country.id}
-                  onClick={() =>
-                    setCountries(
-                      selectedCountries.includes(country.id)
-                        ? selectedCountries.filter((id) => id !== country.id)
-                        : [...selectedCountries, country.id],
-                    )
-                  }
-                >
-                  {country.flag} {country.name}
-                </button>
-              ))}
+              {countries
+                .filter((c) => !region || c.regionId === region)
+                .map((country) => (
+                  <button
+                    className={`chip ${selectedCountries.includes(country.id) ? "selected" : ""}`}
+                    aria-pressed={selectedCountries.includes(country.id)}
+                    type="button"
+                    key={country.id}
+                    onClick={() =>
+                      setCountries(
+                        selectedCountries.includes(country.id)
+                          ? selectedCountries.filter((id) => id !== country.id)
+                          : [...selectedCountries, country.id],
+                      )
+                    }
+                  >
+                    {country.flag} {country.name}
+                  </button>
+                ))}
             </div>
           </div>
           {error && (
@@ -284,7 +310,7 @@ export function PlanningForm() {
             <Compass size={17} />
             Your interests set the direction
           </div>
-          <img
+          <TravelImage
             src={photo("photo-1555881400-74d7acaacd8b")}
             alt="Colorful Lisbon streets"
           />
@@ -318,7 +344,7 @@ export function PlanningForm() {
               const cost = calculateTrip(trip);
               return (
                 <article className="panel suggestion-card" key={trip.id}>
-                  <img
+                  <TravelImage
                     src={cityById[trip.destinations[0].cityId].image}
                     alt={cityById[trip.destinations[0].cityId].name}
                   />

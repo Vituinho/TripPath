@@ -3095,6 +3095,33 @@ select:focus {
   gap: 10px;
   margin-top: 20px;
 }
+.discovery-controls .price-legend {
+  margin: 0 0 20px;
+}
+.filter-toggles {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+  font-size: 12px;
+}
+.filter-toggles label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.filter-toggles input {
+  accent-color: var(--brand);
+}
+.budget-finder .filter-actions label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.budget-finder input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--brand);
+}
 .finder-explanation {
   padding: 20px;
   background: var(--soft);

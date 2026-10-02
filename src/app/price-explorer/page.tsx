@@ -93,7 +93,11 @@ export default async function PriceExplorer({
           {money(query.budget)}.
         </strong>
         <p>
-          Calculated for {query.days} days, {query.travelers} traveler
+          Calculated for{" "}
+          {query.sort === "longest-stay"
+            ? "each destination’s longest stay within 30"
+            : query.days}{" "}
+          days, {query.travelers} traveler
           {query.travelers > 1 ? "s" : ""}, {query.style}, from {query.origin}.
           Flights, room sharing, food, local transport, attractions, regional
           travel, insurance and miscellaneous costs are included. Ranges allow

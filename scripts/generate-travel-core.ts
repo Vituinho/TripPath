@@ -7,8 +7,8 @@ import {
   origins,
   seededRoutes,
   routeTemplates,
+  flightProfiles,
 } from "../src/data/travel";
-import { flightProfiles } from "../src/data/global/countries";
 const omit = <T extends object>(value: T, keys: string[]) =>
   Object.fromEntries(
     Object.entries(value).filter(([key]) => !keys.includes(key)),
@@ -19,20 +19,6 @@ const countryRows = countries.map((country) =>
 );
 const attractionRows = attractions.map((attraction) =>
   omit(attraction, ["image", "description", "rating"]),
-);
-const profiles = Object.fromEntries(
-  countries.map((country) => [
-    country.id,
-    flightProfiles[country.id] ?? {
-      roundTrip:
-        country.id === "switzerland"
-          ? 5350
-          : country.id === "united-kingdom"
-            ? 5150
-            : 4750,
-      minutes: 720,
-    },
-  ]),
 );
 const source = `// Generated pricing index. Run npm run data:generate after editing the authoritative catalog.
 // Full descriptions and image-rich attraction details stay on the server.
@@ -48,7 +34,7 @@ export const cityAttractions = (id: string) => attractions.filter(a => a.cityId 
 export const origins: Record<string,{outbound:number;inbound:number}> = ${JSON.stringify(origins)};
 export const seededRoutes: Record<string,TransportOption[]> = ${JSON.stringify(seededRoutes)};
 export const routeTemplates: RouteTemplate[] = ${JSON.stringify(routeTemplates)};
-export const flightProfiles: Record<string,{roundTrip:number;minutes:number}> = ${JSON.stringify(profiles)};
+export const flightProfiles: Record<string,{roundTrip:number;minutes:number}> = ${JSON.stringify(flightProfiles)};
 `;
 writeFile(resolve("src/data/travel-core.ts"), source, "utf8")
   .then(() =>

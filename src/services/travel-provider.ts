@@ -108,8 +108,8 @@ export function createMockTravelProvider(
       ]);
       if (
         a.regionId !== b.regionId ||
-        ((islands.has(from) || islands.has(to)) &&
-          a.countryId !== b.countryId) ||
+        islands.has(from) ||
+        islands.has(to) ||
         km > 2500
       )
         return [flight];

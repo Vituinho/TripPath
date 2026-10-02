@@ -7,6 +7,8 @@ import {
 } from "@/data/travel";
 import { regions } from "@/data/regions";
 import { origins } from "@/data/travel-core";
+import { originLocations } from "@/data/origin-locations";
+import { describeRoute } from "./routes";
 import { styles, interests, type Interest } from "@/types/trip";
 import {
   priceLevels,
@@ -59,7 +61,7 @@ export function parseDiscovery(params: SearchParams): DiscoveryQuery {
     origin: Object.hasOwn(origins, origin) ? origin : defaultPreferences.origin,
     days: bounded(params.days, 7, 1, 30),
     travelers: bounded(params.travelers, 1, 1, 10),
-    budget: bounded(params.budget, 8000, 100, 500000),
+    budget: bounded(params.budget, 8000, 1000, 500000),
     style: styles.includes(style as never)
       ? (style as EstimatePreferences["style"])
       : "Budget",
@@ -115,6 +117,13 @@ export function searchIntent(q: string) {
 export function queryCatalog(query: DiscoveryQuery) {
   const intent = searchIntent(query.q),
     region = query.region || intent.region;
+  const routeCityIds = new Set(
+    intent.text.length > 3
+      ? routeTemplates
+          .filter((r) => normalize(r.name).includes(intent.text))
+          .flatMap((r) => r.cityIds)
+      : [],
+  );
   const matches = cities
     .filter((city) => {
       const country = countryById[city.countryId],
@@ -122,11 +131,13 @@ export function queryCatalog(query: DiscoveryQuery) {
       return (
         (!region || city.regionId === region) &&
         (!query.country || city.countryId === query.country) &&
-        (!query.international || country.id !== "brazil") &&
+        (!query.international ||
+          country.id !== originLocations[query.origin].countryId) &&
         query.interests.every((i) => city.tags.includes(i)) &&
         (!intent.interest || city.tags.includes(intent.interest)) &&
         (!intent.text ||
-          intent.text.split(/\s+/).every((word) => haystack.includes(word)))
+          intent.text.split(/\s+/).every((word) => haystack.includes(word)) ||
+          routeCityIds.has(city.id))
       );
     })
     .map((city) => {
@@ -181,11 +192,37 @@ export function queryCatalog(query: DiscoveryQuery) {
     countries: query.q
       ? countries
           .filter((c) => matches.some((r) => r.city.countryId === c.id))
+          .sort(
+            (a, b) =>
+              Math.min(
+                ...matches
+                  .filter((r) => r.city.countryId === a.id)
+                  .map((r) => r.cost.total),
+              ) -
+              Math.min(
+                ...matches
+                  .filter((r) => r.city.countryId === b.id)
+                  .map((r) => r.cost.total),
+              ),
+          )
           .slice(0, 6)
       : [],
     routes: query.q
       ? routeTemplates
-          .filter((r) => r.cityIds.some((id) => ids.has(id)))
+          .filter(
+            (r) =>
+              r.cityIds.length <= query.days &&
+              r.cityIds.some((id) => ids.has(id)),
+          )
+          .filter((r) => {
+            const estimate = describeRoute(r.id, query, query.days);
+            return (
+              (!query.levels.length ||
+                query.levels.includes(estimate.priceLevel)) &&
+              (!intent.cheap || priceRank(estimate.priceLevel) <= 2) &&
+              (!query.onlyAffordable || estimate.high <= query.budget)
+            );
+          })
           .slice(0, 3)
       : [],
   };

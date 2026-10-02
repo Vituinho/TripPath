@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     template: "%s | TripPath",
   },
   description:
-    "Plan a European escape with a clear route, instant cost estimates, and room for the unexpected.",
+    "Discover global destinations for every budget, with a clear route, instant cost estimates, and room for the unexpected.",
 };
 export default function RootLayout({
   children,

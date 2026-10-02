@@ -1,4 +1,5 @@
 "use client";
+import { TravelImage } from "@/components/travel-image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Copy, GitCompareArrows, Plus, Trash2 } from "lucide-react";
@@ -120,7 +121,7 @@ export function TripsLibrary() {
             return (
               <article className="panel saved-trip" key={trip.id}>
                 {trip.destinations[0] && (
-                  <img
+                  <TravelImage
                     src={cityById[trip.destinations[0].cityId].image}
                     alt=""
                   />

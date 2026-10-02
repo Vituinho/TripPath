@@ -1,5 +1,6 @@
 import { cityById, countryById, routeTemplates } from "@/data/travel";
 import { templateTrip } from "@/features/trip-builder/trip-factory";
+import { mockTravelProvider } from "@/services/travel-provider";
 import {
   defaultPreferences,
   estimateTrip,
@@ -23,6 +24,11 @@ export function describeRoute(
     requestedDays,
   );
   const estimate = estimateTrip(trip);
+  const flights = mockTravelProvider.flights(
+    p.origin,
+    template.cityIds[0],
+    template.cityIds.at(-1)!,
+  );
   return {
     template,
     trip,
@@ -38,5 +44,23 @@ export function describeRoute(
     ),
     transportSegments: estimate.cost.segments,
     tags: template.tags,
+    dailyCost:
+      (estimate.cost.total - estimate.cost.breakdown.flights) /
+      estimate.cost.days,
+    travelMinutes:
+      (flights.outboundMinutes ?? 0) +
+      (flights.inboundMinutes ?? 0) +
+      estimate.cost.segments.reduce((sum, s) => sum + s.minutes, 0),
   };
+}
+export function longestRouteStay(id: string, p: EstimatePreferences) {
+  const minimum = routeTemplates.find((r) => r.id === id)!.cityIds.length;
+  let low = minimum - 1,
+    high = 30;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (describeRoute(id, p, mid).high <= p.budget) low = mid;
+    else high = mid - 1;
+  }
+  return low < minimum ? 0 : low;
 }

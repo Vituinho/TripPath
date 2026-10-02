@@ -1,6 +1,6 @@
 # TripPath
 
-Europe trip planning with live budget recalculation, curated routes, city customization, attractions, daily itineraries, budget optimization, and comparison of up to three trips.
+Global travel discovery and planning: 117 cities, 48 countries, five regions, 354 attractions and 37 curated routes. Find destinations by total budget, daily spending, interests, origin and travel style, then customize your route with daily itineraries, budget optimization and comparison of up to three saved trips.
 
 ## Run locally
 
@@ -9,6 +9,7 @@ Node.js 22.12+ (Node.js 24 recommended).
 ```sh
 npm ci
 npm run db:generate
+npm run data:generate
 npm run dev
 ```
 
@@ -35,8 +36,11 @@ For deployment, run `npx prisma migrate deploy`, then `npm run db:seed`. The inc
 
 ## Data and estimates
 
-- `src/data/travel.ts`: ten European countries, 23 cities, 72 attractions, curated route templates, origin flights, daily rates and seeded transport options. All prices are illustrative BRL estimates.
-- `src/features/budget/cost-engine.ts`: centralized, deterministic pricing. One room per two travelers; accommodation is charged for total days minus one night. Food, local transport, attraction tickets, intercity travel and flights scale by travelers. Insurance is R$18 and miscellaneous is R$30 per traveler/day. Free attractions can add a small local transfer cost.
+- `src/data/regions.ts`, `src/data/global/*`, and `src/data/travel.ts`: authoritative Region → Country → City hierarchy, independent city rates, attraction details, origin flight profiles and curated routes. Original European IDs are preserved. Oceania is reserved in the region type; adding a supported region and seeds enables the same discovery architecture. All prices are editable, illustrative BRL estimates; currency metadata records local currency, not the denomination of seeded costs.
+- `src/data/travel-core.ts`: generated compact pricing/search index for client planning. Run `npm run data:generate` after editing seeds; production builds regenerate it automatically. Rich descriptions and attraction photography stay server-side and load through `/api/catalog/cities` only for up to 12 visible/selected cities. Discovery filters, search, sorting and pagination run on the server.
+- `src/features/budget/cost-engine.ts`: centralized, deterministic pricing. One room per two travelers; accommodation is charged for total days minus one night. Food, local transport, attraction tickets, intercity travel and flights scale by travelers. Insurance is R$18 per traveler/day; miscellaneous is seeded independently per city. Free attractions can add a small local transfer cost. Discovery additionally reserves average attraction spending and regional transport; the builder uses chosen tickets and route segments instead.
+- `src/features/budget/price-levels.ts`: seven typed overall cost bands. Seeded city categories reference a seven-day Budget stay from São Paulo for one traveler; user-facing categories always recompute for the selected origin, duration, travelers and style.
+- `src/features/discovery/*`: engine-derived ranges with editable uncertainty margins (flight -15%/+20%, ground -10%/+15%), generated cost explanations, semantic search, and longest affordable stays capped at 30 days. Budget matches require the upper estimate to fit; overlapping ranges appear separately. No fixed advertised final prices.
 - `src/services/travel-provider.ts`: replaceable flight and transport provider; routes without an explicit seed use a deterministic geographic-distance estimate.
 - `src/features/itinerary/schedule.ts`: duration-aware scheduling with lunch, travel buffers, pace limits, and explicit overflow reporting. Attractions are distributed across available days.
 - `src/features/optimization/optimize.ts`: actual alternative trip states, with savings calculated by the same cost engine.

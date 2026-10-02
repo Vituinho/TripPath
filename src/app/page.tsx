@@ -1,3 +1,4 @@
+import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -16,6 +17,7 @@ import { CountryCard, RouteCard } from "@/components/ui";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { templateTrip } from "@/features/trip-builder/trip-factory";
 import { money } from "@/lib/currency";
+import { HomeDiscovery } from "@/features/discovery/home-sections";
 export default function Home() {
   const preview = calculateTrip(
     templateTrip("spanish-sun", { style: "Budget" }),
@@ -35,7 +37,7 @@ export default function Home() {
             <em>Your budget.</em>
           </h1>
           <p>
-            That European trip you keep thinking about?
+            That trip you keep thinking about?
             <br className="desktop-only" /> Let’s turn it into a plan that feels
             like you.
           </p>
@@ -65,7 +67,7 @@ export default function Home() {
           </div>
         </div>
         <div className="hero-visual">
-          <img
+          <TravelImage
             className="hero-photo"
             src={photo("photo-1539037116277-4db20889f2d4")}
             alt="Barcelona rooftops and the Mediterranean in warm afternoon light"
@@ -151,6 +153,7 @@ export default function Home() {
           </span>
         </div>
       </div>
+      <HomeDiscovery />
       <section className="container section">
         <div className="section-heading">
           <div>
@@ -164,11 +167,11 @@ export default function Home() {
           </Link>
         </div>
         <div className="country-grid">
-          {[countries[0], countries[1], countries[2], countries[5]].map(
-            (country) => (
+          {["argentina", "thailand", "mexico", "morocco"]
+            .map((id) => countries.find((c) => c.id === id)!)
+            .map((country) => (
               <CountryCard key={country.id} country={country} />
-            ),
-          )}
+            ))}
         </div>
       </section>
       <section className="routes-section">
@@ -179,17 +182,19 @@ export default function Home() {
               <h2>A few paths worth taking.</h2>
               <p>A starting point for your next “remember when”.</p>
             </div>
-            <Link href="/explore#routes" className="text-link">
+            <Link href="/routes" className="text-link">
               Find your route
               <ArrowUpRight size={18} />
             </Link>
           </div>
           <div className="route-grid">
-            {["spanish-sun", "italian-days", "europe-adventure"].map(
-              (id, index) => (
-                <RouteCard key={id} templateId={id} index={index} />
-              ),
-            )}
+            {[
+              "river-plate",
+              "southeast-asia-budget",
+              "central-europe-budget",
+            ].map((id, index) => (
+              <RouteCard key={id} templateId={id} index={index} />
+            ))}
           </div>
           <p className="estimate-note">
             Illustrative travel estimates in BRL. Flights included. Your final

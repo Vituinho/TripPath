@@ -1,4 +1,5 @@
 "use client";
+import { TravelImage } from "@/components/travel-image";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -48,7 +49,7 @@ export function CityStop({
     <article className="panel city-stop">
       <div className="stop-top">
         <span className="stop-number">{index + 1}</span>
-        <img src={city.image} alt={city.name} />
+        <TravelImage src={city.image} alt={city.name} />
         <div>
           <h3>{city.name}</h3>
           <p>
@@ -176,7 +177,7 @@ export function CityStop({
                     )
                   }
                 />
-                <img src={attraction.image} alt="" loading="lazy" />
+                <TravelImage src={attraction.image} alt="" loading="lazy" />
                 <div>
                   <strong>{attraction.name}</strong>
                   <p>{attraction.description}</p>

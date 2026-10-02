@@ -1,3 +1,4 @@
+import { TravelImage } from "@/components/travel-image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Wallet } from "lucide-react";
@@ -34,7 +35,7 @@ export default async function CountryPage({
   return (
     <div className="container page-content">
       <div className="country-hero">
-        <img src={country.image} alt={country.name} />
+        <TravelImage src={country.image} alt={country.name} />
         <div>
           <Link className="eyebrow light" href={`/explore/${country.regionId}`}>
             EXPLORE / {regionById[country.regionId].name.toUpperCase()}

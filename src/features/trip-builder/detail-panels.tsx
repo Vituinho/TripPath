@@ -1,3 +1,4 @@
+import { TravelImage } from "@/components/travel-image";
 import {
   ArrowRight,
   BedDouble,
@@ -69,7 +70,7 @@ export function Overview({ trip }: { trip: Trip }) {
         >
           <div className="stop-top">
             <span className="stop-number">{index + 1}</span>
-            <img src={cityById[destination.cityId].image} alt="" />
+            <TravelImage src={cityById[destination.cityId].image} alt="" />
             <div>
               <h3>{cityById[destination.cityId].name}</h3>
               <p>

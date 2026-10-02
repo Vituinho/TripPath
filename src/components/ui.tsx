@@ -1,3 +1,4 @@
+import { TravelImage } from "@/components/travel-image";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { cityById, countryById } from "@/data/travel";
@@ -26,7 +27,7 @@ export function CountryCard({ country }: { country: Country }) {
   );
   return (
     <Link className="destination-card" href={`/destinations/${country.id}`}>
-      <img
+      <TravelImage
         src={country.image}
         alt={`Discover ${country.name}`}
         loading="lazy"
@@ -48,7 +49,7 @@ export function CityCard({ city }: { city: City }) {
   return (
     <Link className="city-card" href={`/destinations/cities/${city.slug}`}>
       <div className="card-photo">
-        <img src={city.image} alt={city.name} loading="lazy" />
+        <TravelImage src={city.image} alt={city.name} loading="lazy" />
         <span className="photo-badge">
           {city.recommendedDays} days recommended
         </span>
@@ -103,13 +104,14 @@ export function RouteCard({
   return (
     <Link className="route-card" href={`/plan/builder?${params}`}>
       <div className="card-photo">
-        <img src={city.image} alt={city.name} loading="lazy" />
+        <TravelImage src={city.image} alt={city.name} loading="lazy" />
         <span className="photo-badge">
           {
             new Set(trip.destinations.map((d) => cityById[d.cityId].countryId))
               .size
           }{" "}
-          countries · {cost.days} days
+          {route.countries.length === 1 ? "country" : "countries"} · {cost.days}{" "}
+          days
         </span>
         <span className="route-number">0{index + 1}</span>
       </div>
@@ -144,8 +146,8 @@ export function RouteCard({
         <div className="card-price">
           <div>
             <small>
-              Estimated total · {preferences.travelers} travelers · from{" "}
-              {preferences.origin}
+              Estimated total · {preferences.travelers} traveler
+              {preferences.travelers > 1 ? "s" : ""} · from {preferences.origin}
             </small>
             <strong>
               {money(route.low)}–{money(route.high)}

@@ -1,3 +1,4 @@
+import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cities, cityById, countryById, cityAttractions } from "@/data/travel";
@@ -41,7 +42,7 @@ export default async function CityPage({
   return (
     <div className="container page-content">
       <div className="country-hero">
-        <img src={city.image} alt={city.name} />
+        <TravelImage src={city.image} alt={city.name} />
         <div>
           <Link className="eyebrow light" href={`/explore/${city.regionId}`}>
             {regionById[city.regionId].name} / {country.name}
@@ -135,7 +136,7 @@ export default async function CityPage({
           {places.map((a) => (
             <article className="city-card" key={a.id}>
               <div className="card-photo">
-                <img src={a.image} alt={a.name} loading="lazy" />
+                <TravelImage src={a.image} alt={a.name} loading="lazy" />
               </div>
               <div className="card-body">
                 <p className="eyebrow">

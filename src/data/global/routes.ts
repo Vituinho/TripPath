@@ -224,6 +224,14 @@ export const globalRouteTemplates: RouteTemplate[] = rows.map(
 );
 // Per traveler, BRL; illustrative schedule-independent segment estimates.
 export const globalTransport: Record<string, TransportOption[]> = {
+  "belgrade:tirana": [
+    { mode: "Bus", cost: 240, minutes: 540 },
+    { mode: "Flight", cost: 650, minutes: 80 },
+  ],
+  "prague:vienna": [
+    { mode: "Train", cost: 150, minutes: 250 },
+    { mode: "Bus", cost: 110, minutes: 290 },
+  ],
   "buenos-aires:mendoza": [
     { mode: "Flight", cost: 450, minutes: 110 },
     { mode: "Bus", cost: 280, minutes: 840 },

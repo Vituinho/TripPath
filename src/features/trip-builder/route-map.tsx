@@ -1,23 +1,76 @@
 import { cityById } from "@/data/travel-core";
 import type { Trip } from "@/types/trip";
+import { routeProjection } from "./map-projection";
+// Approximate geographic context. Coordinates and viewport are independent of region.
+const continents = [
+  [
+    [-168, 70],
+    [-125, 72],
+    [-80, 55],
+    [-52, 47],
+    [-75, 25],
+    [-98, 16],
+    [-110, 31],
+    [-130, 50],
+  ],
+  [
+    [-81, 12],
+    [-50, 3],
+    [-35, -8],
+    [-43, -23],
+    [-69, -55],
+    [-78, -30],
+  ],
+  [
+    [-17, 35],
+    [10, 37],
+    [35, 30],
+    [51, 11],
+    [40, -17],
+    [20, -35],
+    [5, -10],
+    [-16, 15],
+  ],
+  [
+    [-10, 36],
+    [-10, 58],
+    [30, 70],
+    [60, 66],
+    [100, 74],
+    [160, 60],
+    [179, 48],
+    [140, 36],
+    [115, 22],
+    [104, 1],
+    [80, 7],
+    [65, 27],
+    [35, 32],
+    [30, 42],
+    [10, 44],
+  ],
+  [
+    [113, -12],
+    [143, -11],
+    [153, -28],
+    [135, -39],
+    [115, -32],
+  ],
+];
 export function RouteMap({ trip }: { trip: Trip }) {
-  const stops = trip.destinations.map(
-    (destination) => cityById[destination.cityId],
-  );
-  const x = (lon: number) => 45 + ((lon + 13) / 43) * 610,
-    y = (lat: number) => 355 - ((lat - 35) / 24) * 320;
-  // Schematic Europe outline and coordinates. No external map API is required.
-  const land =
-    "M40 290 L80 265 L100 220 L145 200 L172 177 L154 140 L180 130 L216 110 L241 120 L257 83 L287 70 L294 42 L350 15 L398 30 L429 68 L415 95 L463 103 L499 123 L546 126 L590 160 L620 210 L602 252 L553 263 L520 290 L484 278 L445 280 L419 256 L394 266 L389 310 L369 331 L351 298 L328 279 L321 261 L291 260 L267 270 L246 294 L240 320 L213 350 L153 357 L120 340 L80 350 L48 330 Z";
+  const stops = trip.destinations.map((d) => cityById[d.cityId]),
+    { x, y, west, east, south, north } = routeProjection(stops);
   return (
     <>
       <div className="route-map">
         <svg
           viewBox="0 0 700 400"
           role="img"
-          aria-label={`Schematic route: ${stops.map((city) => city.name).join(" to ")}`}
+          aria-label={`Schematic route: ${stops.map((c) => c.name).join(" to ")}`}
         >
           <defs>
+            <clipPath id="map-window">
+              <rect x="20" y="55" width="660" height="300" rx="10" />
+            </clipPath>
             <pattern
               id="map-grid"
               width="30"
@@ -34,12 +87,19 @@ export function RouteMap({ trip }: { trip: Trip }) {
             </pattern>
           </defs>
           <rect width="700" height="400" fill="url(#map-grid)" />
-          <path
-            d={land}
-            fill="var(--surface)"
-            stroke="var(--line)"
-            strokeWidth="2"
-          />
+          <g clipPath="url(#map-window)">
+            {continents.map((polygon, index) => (
+              <polygon
+                key={index}
+                points={polygon
+                  .map(([lon, lat]) => `${x(lon)},${y(lat)}`)
+                  .join(" ")}
+                fill="var(--soft)"
+                stroke="var(--line)"
+                strokeWidth="1"
+              />
+            ))}
+          </g>
           <text
             x="38"
             y="40"
@@ -47,45 +107,40 @@ export function RouteMap({ trip }: { trip: Trip }) {
             fontSize="10"
             letterSpacing="2"
           >
-            YOUR EUROPEAN PATH
-          </text>
-          <text x="50" y="235" fill="var(--muted)" fontSize="9" opacity=".6">
-            ATLANTIC OCEAN
-          </text>
-          <text x="390" y="365" fill="var(--muted)" fontSize="9" opacity=".6">
-            MEDITERRANEAN SEA
+            YOUR WORLD. YOUR PATH.
           </text>
           <polyline
             points={stops
-              .map((city) => `${x(city.longitude)},${y(city.latitude)}`)
+              .map((c) => `${x(c.longitude)},${y(c.latitude)}`)
               .join(" ")}
             fill="none"
             stroke="var(--brand)"
             strokeWidth="2"
             strokeDasharray="5 5"
           />
-          {stops.map((city, index) => (
-            <g key={city.id}>
+          {stops.map((c, i) => (
+            <g key={c.id}>
               <circle
-                cx={x(city.longitude)}
-                cy={y(city.latitude)}
+                cx={x(c.longitude)}
+                cy={y(c.latitude)}
                 r="11"
                 fill="var(--brand)"
                 stroke="var(--surface)"
                 strokeWidth="2"
               />
               <text
-                x={x(city.longitude)}
-                y={y(city.latitude) + 3.5}
+                x={x(c.longitude)}
+                y={y(c.latitude) + 3.5}
                 textAnchor="middle"
                 fill="var(--bg)"
                 fontSize="9"
               >
-                {index + 1}
+                {i + 1}
               </text>
               <text
-                x={x(city.longitude) + 15}
-                y={y(city.latitude) + (index % 2 ? 17 : -11)}
+                x={x(c.longitude) + (x(c.longitude) > 500 ? -15 : 15)}
+                textAnchor={x(c.longitude) > 500 ? "end" : "start"}
+                y={y(c.latitude) + (i % 2 ? 20 : -16)}
                 fill="var(--ink)"
                 fontSize="11"
                 fontWeight="600"
@@ -93,19 +148,20 @@ export function RouteMap({ trip }: { trip: Trip }) {
                 strokeWidth="3"
                 paintOrder="stroke"
               >
-                {city.name}
+                {c.name}
               </text>
             </g>
           ))}
           <text x="35" y="380" fontSize="9" fill="var(--muted)">
-            Schematic map · approximate geography
+            Schematic geography · {west.toFixed(0)}° to {east.toFixed(0)}°
+            longitude · {south.toFixed(0)}° to {north.toFixed(0)}° latitude
           </text>
         </svg>
       </div>
       <div className="map-city-list">
-        {stops.map((city, index) => (
-          <span key={city.id}>
-            {index + 1}. {city.name}
+        {stops.map((c, i) => (
+          <span key={c.id}>
+            {i + 1}. {c.name}
           </span>
         ))}
       </div>

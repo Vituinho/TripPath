@@ -1,3 +1,4 @@
+import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { countries, countryById } from "@/data/travel";
@@ -30,7 +31,7 @@ export function DiscoveryCard({
         className="card-photo"
         href={`/destinations/cities/${city.slug}?${params}`}
       >
-        <img src={city.image} alt={city.name} loading="lazy" />
+        <TravelImage src={city.image} alt={city.name} loading="lazy" />
         <span
           className={`photo-badge price-level price-${row.priceLevel.toLowerCase()}`}
         >
@@ -135,7 +136,7 @@ export function BudgetInputs({
         <input
           name="budget"
           type="number"
-          min="100"
+          min="1000"
           max="500000"
           step="100"
           defaultValue={p.budget}
@@ -186,7 +187,11 @@ export function DiscoveryFilters({
       <nav className="collection-nav" aria-label="World regions">
         <Link
           className={`chip ${!q.region ? "selected" : ""}`}
-          href={queryHref("/explore", q, { region: "", country: "", page: 1 })}
+          href={queryHref(fixedRegion ? "/explore" : path, q, {
+            region: "",
+            country: "",
+            page: 1,
+          })}
         >
           All
         </Link>
@@ -194,7 +199,7 @@ export function DiscoveryFilters({
           <Link
             className={`chip ${q.region === r.id ? "selected" : ""}`}
             key={r.id}
-            href={queryHref("/explore", q, {
+            href={queryHref(fixedRegion ? `/explore/${r.id}` : path, q, {
               region: r.id,
               country: "",
               page: 1,
@@ -204,14 +209,23 @@ export function DiscoveryFilters({
           </Link>
         ))}
       </nav>
+      <nav className="price-legend" aria-label="Overall trip price levels">
+        {priceLevels.map((level) => (
+          <Link
+            className={`chip price-level price-${level.toLowerCase()} ${q.levels.includes(level) ? "selected" : ""}`}
+            key={level}
+            href={queryHref(path, q, {
+              level:
+                q.levels.length === 1 && q.levels[0] === level ? "" : level,
+              page: 1,
+            })}
+          >
+            {priceLabels[level]}
+          </Link>
+        ))}
+      </nav>
       <form action={path} className="discovery-form">
         {q.region && <input type="hidden" name="region" value={q.region} />}
-        {q.onlyAffordable && (
-          <input type="hidden" name="affordable" value="1" />
-        )}
-        {q.international && (
-          <input type="hidden" name="international" value="1" />
-        )}
         <div className="filter-fields">
           <label className="search-field">
             Search places and routes
@@ -288,6 +302,26 @@ export function DiscoveryFilters({
             </div>
           </fieldset>
         </details>
+        <div className="filter-toggles">
+          <label>
+            <input
+              type="checkbox"
+              name="affordable"
+              value="1"
+              defaultChecked={q.onlyAffordable}
+            />{" "}
+            Upper estimate within my budget
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              name="international"
+              value="1"
+              defaultChecked={q.international}
+            />{" "}
+            International trips only
+          </label>
+        </div>
         <div className="filter-actions">
           <button className="button" type="submit">
             Find my destinations

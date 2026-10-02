@@ -1,3 +1,4 @@
+import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { regions, regionById } from "@/data/regions";
@@ -86,7 +87,7 @@ export default async function RegionPage({
             {region.recommendedDays[1]} days
           </p>
         </div>
-        <img src={region.image} alt={region.name} />
+        <TravelImage src={region.image} alt={region.name} />
       </div>
       <div className="budget-tiles">
         {[5000, 8000, 10000, 15000].map((b) => (
@@ -162,7 +163,7 @@ export default async function RegionPage({
         {routes.length ? (
           <div className="route-grid">
             {routes.map((r) => (
-              <RouteCard templateId={r.id} key={r.id} />
+              <RouteCard templateId={r.id} preferences={query} key={r.id} />
             ))}
           </div>
         ) : (

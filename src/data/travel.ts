@@ -7,6 +7,7 @@ import type {
 } from "@/types/trip";
 import { globalCatalog, worldCountries } from "./global";
 import { flightProfiles as worldFlights } from "./global/countries";
+import { europeanFlightProfiles } from "./europe-flight-profiles";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { classifyPrice } from "@/features/budget/price-levels";
 import { createMockTravelProvider } from "@/services/travel-provider";
@@ -951,20 +952,7 @@ export const attractions: Attraction[] = [
   ...europeanAttractions,
   ...global.attractions,
 ];
-export const flightProfiles = Object.fromEntries(
-  countries.map((country) => [
-    country.id,
-    worldFlights[country.id] ?? {
-      roundTrip:
-        country.id === "switzerland"
-          ? 5350
-          : country.id === "united-kingdom"
-            ? 5150
-            : 4750,
-      minutes: 720,
-    },
-  ]),
-);
+export const flightProfiles = { ...europeanFlightProfiles, ...worldFlights };
 const referenceCatalog = {
   cities: Object.fromEntries(rawCities.map((c) => [c.id, c])),
   attractions: Object.fromEntries(attractions.map((a) => [a.id, a])),

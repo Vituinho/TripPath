@@ -60,6 +60,8 @@ export function Header() {
           <nav className="desktop-nav" aria-label="Main navigation">
             {[
               ["/explore", "Explore"],
+              ["/price-explorer", "By budget"],
+              ["/routes", "Routes"],
               ["/plan", "Plan a trip"],
               ["/trips", "My trips"],
             ].map(([href, label]) => (
@@ -105,6 +107,8 @@ export function Header() {
           <nav className="mobile-nav" aria-label="Mobile navigation">
             {[
               ["/explore", "Explore"],
+              ["/price-explorer", "By budget"],
+              ["/routes", "Routes"],
               ["/plan", "Plan a trip"],
               ["/trips", "My trips"],
             ].map(([href, label]) => (

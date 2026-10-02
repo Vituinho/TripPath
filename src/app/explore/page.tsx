@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { cities } from "@/data/travel";
+import { regions } from "@/data/regions";
 import { CountryCard, RouteCard } from "@/components/ui";
 import {
   parseDiscovery,
@@ -23,7 +25,10 @@ export default async function Explore({
       <div className="page-heading">
         <p className="eyebrow">FOLLOW YOUR CURIOSITY</p>
         <h1>Explore the world</h1>
-        <p>117 cities. Five regions. A path for every budget.</p>
+        <p>
+          {cities.length} cities. {regions.length} regions. A path for every
+          budget.
+        </p>
       </div>
       <DiscoveryFilters query={query} />
       <section className="section compact-section">
@@ -81,7 +86,12 @@ export default async function Explore({
           <h2>Routes with these places</h2>
           <div className="route-grid">
             {result.routes.map((r) => (
-              <RouteCard templateId={r.id} key={r.id} />
+              <RouteCard
+                templateId={r.id}
+                preferences={query}
+                days={query.days}
+                key={r.id}
+              />
             ))}
           </div>
         </section>
