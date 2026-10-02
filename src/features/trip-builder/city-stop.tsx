@@ -1,0 +1,193 @@
+"use client";
+import { useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronUp,
+  Minus,
+  Plus,
+  Star,
+  Trash2,
+} from "lucide-react";
+import { cityAttractions, cityById, countryById } from "@/data/travel";
+import { destinationDailyCost } from "@/features/budget/cost-engine";
+import { money } from "@/lib/currency";
+import { styles, type TripDestination } from "@/types/trip";
+export function CityStop({
+  destination,
+  index,
+  count,
+  travelers,
+  onChange,
+  onRemove,
+  onMove,
+}: {
+  destination: TripDestination;
+  index: number;
+  count: number;
+  travelers: number;
+  onChange: (patch: Partial<TripDestination>, label: string) => void;
+  onRemove: () => void;
+  onMove: (direction: -1 | 1) => void;
+}) {
+  const [expanded, setExpanded] = useState(false),
+    city = cityById[destination.cityId],
+    places = cityAttractions(city.id);
+  return (
+    <article className="panel city-stop">
+      <div className="stop-top">
+        <span className="stop-number">{index + 1}</span>
+        <img src={city.image} alt={city.name} />
+        <div>
+          <h3>{city.name}</h3>
+          <p>
+            {countryById[city.countryId].flag}{" "}
+            {countryById[city.countryId].name} · {city.recommendedDays} days
+            recommended
+          </p>
+        </div>
+        <div className="stop-actions">
+          <button
+            className="icon-button"
+            disabled={index === 0}
+            onClick={() => onMove(-1)}
+            aria-label={`Move ${city.name} earlier`}
+          >
+            <ArrowUp size={15} />
+          </button>
+          <button
+            className="icon-button"
+            disabled={index === count - 1}
+            onClick={() => onMove(1)}
+            aria-label={`Move ${city.name} later`}
+          >
+            <ArrowDown size={15} />
+          </button>
+          <button
+            className="icon-button"
+            onClick={onRemove}
+            aria-label={`Remove ${city.name}`}
+          >
+            <Trash2 size={15} />
+          </button>
+        </div>
+      </div>
+      <div className="stop-controls">
+        <div>
+          <span className="control-label">Time to explore</span>
+          <div className="days-control">
+            <button
+              disabled={destination.days <= 1}
+              onClick={() =>
+                onChange(
+                  { days: destination.days - 1 },
+                  `One less day in ${city.name}`,
+                )
+              }
+              aria-label={`Reduce days in ${city.name}`}
+            >
+              <Minus size={13} />
+            </button>
+            <span>{destination.days} days</span>
+            <button
+              disabled={destination.days >= 30}
+              onClick={() =>
+                onChange(
+                  { days: destination.days + 1 },
+                  `Another day in ${city.name}`,
+                )
+              }
+              aria-label={`Add a day in ${city.name}`}
+            >
+              <Plus size={13} />
+            </button>
+          </div>
+        </div>
+        <div>
+          <span className="control-label">Your travel style</span>
+          <div
+            className="segmented"
+            aria-label={`Travel style in ${city.name}`}
+          >
+            {styles.map((style) => (
+              <button
+                aria-pressed={destination.style === style}
+                className={destination.style === style ? "selected" : ""}
+                key={style}
+                onClick={() =>
+                  onChange({ style }, `${city.name}: ${style} style`)
+                }
+              >
+                {style}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="stop-daily">
+          <span className="control-label">Daily estimate · all travelers</span>
+          <strong>{money(destinationDailyCost(destination, travelers))}</strong>
+          <small> / day</small>
+        </div>
+      </div>
+      <button
+        className="stop-attractions-toggle"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span>
+          Make room for the must-sees · {destination.attractionIds.length}{" "}
+          selected
+        </span>
+        {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+      </button>
+      {expanded && (
+        <div className="attraction-list">
+          {places.map((attraction) => {
+            const selected = destination.attractionIds.includes(attraction.id);
+            return (
+              <label
+                className={`attraction-choice ${selected ? "selected" : ""}`}
+                key={attraction.id}
+              >
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  onChange={() =>
+                    onChange(
+                      {
+                        attractionIds: selected
+                          ? destination.attractionIds.filter(
+                              (id) => id !== attraction.id,
+                            )
+                          : [...destination.attractionIds, attraction.id],
+                      },
+                      `${selected ? "Removed" : "Added"} ${attraction.name}`,
+                    )
+                  }
+                />
+                <img src={attraction.image} alt="" loading="lazy" />
+                <div>
+                  <strong>{attraction.name}</strong>
+                  <p>{attraction.description}</p>
+                  <small>
+                    {attraction.cost
+                      ? `${money(attraction.cost)} ticket`
+                      : "Free admission"}{" "}
+                    · {Math.round(attraction.durationMinutes / 30) / 2}h ·{" "}
+                    <Star size={9} style={{ display: "inline" }} />{" "}
+                    {attraction.rating.toFixed(1)}
+                  </small>
+                  <p>
+                    {attraction.category} · {money(attraction.localTransport)}{" "}
+                    local transfer / person
+                  </p>
+                </div>
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </article>
+  );
+}
