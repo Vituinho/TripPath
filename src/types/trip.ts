@@ -1,3 +1,4 @@
+import type { PriceLevel, RegionId } from "./catalog";
 export const styles = ["Budget", "Comfort", "Premium"] as const;
 export type TravelStyle = (typeof styles)[number];
 export const interests = [
@@ -10,6 +11,10 @@ export const interests = [
   "architecture",
   "museums",
   "adventure",
+  "mountains",
+  "culture",
+  "road-trip",
+  "relaxation",
 ] as const;
 export type Interest = (typeof interests)[number];
 export type TransportMode = "Train" | "Flight" | "Bus";
@@ -20,6 +25,8 @@ export interface Country {
   description: string;
   image: string;
   region: string;
+  regionId: RegionId;
+  currency: string;
 }
 export interface DailyRates {
   accommodation: number;
@@ -29,10 +36,18 @@ export interface DailyRates {
 export interface City {
   id: string;
   countryId: string;
+  slug: string;
+  regionId: RegionId;
+  currency: string;
+  priceLevel: PriceLevel;
   name: string;
   description: string;
   image: string;
   recommendedDays: number;
+  recommendedDaysMax: number;
+  attractionsAverage: number;
+  miscellaneousDaily: number;
+  regionalTransportDaily: number;
   tags: Interest[];
   latitude: number;
   longitude: number;

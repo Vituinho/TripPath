@@ -1,10 +1,26 @@
 import "dotenv/config";
 import { getDb } from "../src/lib/db";
 import { countries, cities, attractions } from "../src/data/travel";
+import { regions } from "../src/data/regions";
 import type { Prisma } from "../src/generated/prisma/client";
 async function seed() {
   const db = getDb();
   try {
+    for (const region of regions) {
+      const data = {
+        id: region.id,
+        name: region.name,
+        introduction: region.introduction,
+        image: region.image,
+        minimumDays: region.recommendedDays[0],
+        maximumDays: region.recommendedDays[1],
+      };
+      await db.region.upsert({
+        where: { id: region.id },
+        create: data,
+        update: data,
+      });
+    }
     for (const country of countries)
       await db.country.upsert({
         where: { id: country.id },
@@ -13,7 +29,21 @@ async function seed() {
       });
     for (const city of cities) {
       const data = {
-        ...city,
+        id: city.id,
+        slug: city.slug,
+        countryId: city.countryId,
+        name: city.name,
+        description: city.description,
+        image: city.image,
+        recommendedDays: city.recommendedDays,
+        recommendedDaysMax: city.recommendedDaysMax,
+        latitude: city.latitude,
+        longitude: city.longitude,
+        currency: city.currency,
+        tags: city.tags,
+        attractionsAverage: city.attractionsAverage,
+        miscellaneousDaily: city.miscellaneousDaily,
+        regionalTransportDaily: city.regionalTransportDaily,
         rates: city.rates as unknown as Prisma.InputJsonValue,
       };
       await db.city.upsert({

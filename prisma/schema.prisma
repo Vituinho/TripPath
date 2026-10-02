@@ -12,6 +12,15 @@ model User {
   trips     Trip[]
   createdAt DateTime @default(now())
 }
+model Region {
+  id String @id
+  name String @unique
+  introduction String
+  image String
+  minimumDays Int
+  maximumDays Int
+  countries Country[]
+}
 model Country {
   id          String @id
   name        String
@@ -19,6 +28,9 @@ model Country {
   description String
   image       String
   region      String
+  regionId    String @default("europe")
+  parentRegion Region @relation(fields: [regionId], references: [id])
+  currency    String @default("EUR")
   cities      City[]
 }
 model City {
@@ -29,6 +41,12 @@ model City {
   description     String
   image           String
   recommendedDays Int
+  slug            String @unique
+  recommendedDaysMax Int @default(5)
+  attractionsAverage Int @default(65)
+  miscellaneousDaily Int @default(30)
+  regionalTransportDaily Int @default(20)
+  currency String @default("EUR")
   latitude        Float
   longitude       Float
   tags            String[]

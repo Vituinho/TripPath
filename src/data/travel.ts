@@ -90,6 +90,15 @@ export const countries: Country[] = countryRows.map(
     description,
     image: photos[id],
     region: "Europe",
+    regionId: "europe",
+    currency:
+      id === "switzerland"
+        ? "CHF"
+        : id === "united-kingdom"
+          ? "GBP"
+          : id === "czech-republic"
+            ? "CZK"
+            : "EUR",
   }),
 );
 
@@ -373,8 +382,23 @@ export const cities: City[] = cityRows.map(
   ]) => ({
     id,
     countryId,
+    slug: id,
+    regionId: "europe",
+    currency:
+      countryId === "switzerland"
+        ? "CHF"
+        : countryId === "united-kingdom"
+          ? "GBP"
+          : countryId === "czech-republic"
+            ? "CZK"
+            : "EUR",
+    priceLevel: "MEDIUM",
     name,
     recommendedDays,
+    recommendedDaysMax: recommendedDays + 2,
+    attractionsAverage: Math.round(65 * factor),
+    miscellaneousDaily: 30,
+    regionalTransportDaily: Math.round(20 * factor),
     latitude,
     longitude,
     tags,
