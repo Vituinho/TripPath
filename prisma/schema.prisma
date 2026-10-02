@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+}
+model User {
+  id        String @id
+  email     String @unique
+  name      String?
+  trips     Trip[]
+  createdAt DateTime @default(now())
+}
+model Country {
+  id          String @id
+  name        String
+  flag        String
+  description String
+  image       String
+  region      String
+  cities      City[]
+}
+model City {
+  id              String @id
+  countryId       String
+  country         Country @relation(fields: [countryId], references: [id])
+  name            String
+  description     String
+  image           String
+  recommendedDays Int
+  latitude        Float
+  longitude       Float
+  tags            String[]
+  rates           Json
+  attractions     Attraction[]
+  destinations    TripDestination[]
+}
+model Attraction {
+  id              String @id
+  cityId          String
+  city            City @relation(fields: [cityId], references: [id])
+  name            String
+  description     String
+  image           String
+  durationMinutes Int
+  cost            Int
+  localTransport  Int
+  category        String
+  rating          Float
+  selections      TripAttraction[]
+}
+model Trip {
+  id          String @id
+  userId      String
+  user        User @relation(fields: [userId], references: [id])
+  name        String
+  origin      String
+  startDate   String
+  travelers   Int
+  style       String
+  pace        String
+  interests   String[]
+  status      String @default("Draft")
+  updatedAt   DateTime @updatedAt
+  destinations TripDestination[]
+  segments     TransportSegment[]
+  budget       TripBudget?
+}
+model TripDestination {
+  id          String @id @default(cuid())
+  tripId      String
+  trip        Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  cityId      String
+  city        City @relation(fields: [cityId], references: [id])
+  position    Int
+  days        Int
+  style       String
+  attractions TripAttraction[]
+  @@unique([tripId, cityId])
+}
+model TripAttraction {
+  destinationId String
+  destination   TripDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  attractionId  String
+  attraction    Attraction @relation(fields: [attractionId], references: [id])
+  @@id([destinationId, attractionId])
+}
+model TransportSegment {
+  id        String @id @default(cuid())
+  tripId    String
+  trip      Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  routeKey  String
+  fromCity  String
+  toCity    String
+  mode      String
+  cost      Int
+  minutes   Int
+  @@unique([tripId, routeKey])
+}
+model TripBudget {
+  tripId     String @id
+  trip       Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  limit      Int
+  total      Int
+  breakdown  Json
+}
