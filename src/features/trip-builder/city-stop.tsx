@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { cityAttractions, cityById, countryById } from "@/data/travel-core";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
-import { money } from "@/lib/currency";
+import { useMoney } from "@/components/currency-provider";
 import { styles, type TripDestination } from "@/types/trip";
 import { useCityDetails } from "./use-city-details";
 export function CityStop({
@@ -33,6 +33,7 @@ export function CityStop({
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
 }) {
+  const { money } = useMoney();
   const [expanded, setExpanded] = useState(false),
     city = cityById[destination.cityId];
   const details = useCityDetails([city.id], expanded);

@@ -6,7 +6,7 @@ import { ArrowUpRight, CalendarDays, Wallet } from "lucide-react";
 import { countries, cities, countryById, routeTemplates } from "@/data/travel";
 import { CityCard, RouteCard } from "@/components/ui";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
-import { money } from "@/lib/currency";
+import { Money } from "@/components/money";
 import { regionById } from "@/data/regions";
 import { DestinationMap } from "@/features/maps/destination-map";
 export async function generateStaticParams() {
@@ -63,18 +63,20 @@ export default async function CountryPage({
         <span>
           <Wallet size={20} />
           From{" "}
-          {money(
-            Math.min(
-              ...localCities.map((city) =>
-                destinationDailyCost({
-                  cityId: city.id,
-                  style: "Budget",
-                  days: 1,
-                  attractionIds: [],
-                }),
-              ),
-            ),
-          )}{" "}
+          {
+            <Money
+              value={Math.min(
+                ...localCities.map((city) =>
+                  destinationDailyCost({
+                    cityId: city.id,
+                    style: "Budget",
+                    days: 1,
+                    attractionIds: [],
+                  }),
+                ),
+              )}
+            />
+          }{" "}
           / day
         </span>
         <span>
@@ -144,14 +146,16 @@ export default async function CountryPage({
                   : "Elevated stays, special dining, and extra convenience."}
             </p>
             <strong>
-              {money(
-                destinationDailyCost({
-                  cityId: localCities[0].id,
-                  days: 1,
-                  style,
-                  attractionIds: [],
-                }),
-              )}{" "}
+              {
+                <Money
+                  value={destinationDailyCost({
+                    cityId: localCities[0].id,
+                    days: 1,
+                    style,
+                    attractionIds: [],
+                  })}
+                />
+              }{" "}
               / day
             </strong>
             <small className="muted block">

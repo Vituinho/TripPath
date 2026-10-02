@@ -12,7 +12,7 @@ import {
   Pagination,
   queryHref,
 } from "@/features/discovery/components";
-import { money } from "@/lib/currency";
+import { Money } from "@/components/money";
 export const metadata: Metadata = {
   title: "Where can I travel with my budget?",
 };
@@ -86,14 +86,14 @@ export default async function PriceExplorer({
             key={b}
             href={queryHref("/price-explorer", query, { budget: b, page: 1 })}
           >
-            For under {money(b)}
+            For under {<Money value={b} />}
           </Link>
         ))}
       </div>
       <div className="finder-explanation">
         <strong>
           {result.total} destinations have an estimated upper range within{" "}
-          {money(query.budget)}.
+          {<Money value={query.budget} />}.
         </strong>
         <p>
           Calculated for{" "}

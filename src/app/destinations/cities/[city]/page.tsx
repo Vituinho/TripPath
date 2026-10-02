@@ -9,7 +9,7 @@ import {
   type SearchParams,
 } from "@/features/discovery/catalog-query";
 import { estimateCity, preferenceParams } from "@/features/discovery/estimates";
-import { money } from "@/lib/currency";
+import { Money } from "@/components/money";
 import { priceLabels } from "@/types/catalog";
 import { styles } from "@/types/trip";
 import { costLabels } from "@/features/budget/cost-engine";
@@ -80,15 +80,13 @@ export default async function CityPage({
             longitude: city.longitude,
             country: country.name,
           },
-          ...places
-            .filter(validCoordinates)
-            .map((place) => ({
-              id: place.id,
-              name: place.name,
-              latitude: place.latitude!,
-              longitude: place.longitude!,
-              kind: "attraction" as const,
-            })),
+          ...places.filter(validCoordinates).map((place) => ({
+            id: place.id,
+            name: place.name,
+            latitude: place.latitude!,
+            longitude: place.longitude!,
+            kind: "attraction" as const,
+          })),
         ]}
       />
       <section className="section compact-section">
@@ -98,7 +96,7 @@ export default async function CityPage({
               {priceLabels[estimate.priceLevel]} · OVERALL TRIP ESTIMATE
             </p>
             <h2>
-              {money(estimate.low)}–{money(estimate.high)}
+              {<Money value={estimate.low} />}–{<Money value={estimate.high} />}
             </h2>
             <p>
               {preferences.days} days · {preferences.travelers} travelers ·{" "}
@@ -114,14 +112,14 @@ export default async function CityPage({
         </div>
         <p className="finder-explanation">
           {estimate.explanation} Daily ground spending:{" "}
-          {money(estimate.dailyLow)}–{money(estimate.dailyHigh)} for all
-          travelers.
+          {<Money value={estimate.dailyLow} />}–
+          {<Money value={estimate.dailyHigh} />} for all travelers.
         </p>
         <div className="overview-stats">
           {Object.entries(estimate.cost.breakdown).map(([key, value]) => (
             <div className="stat-box" key={key}>
               <small>{costLabels[key as keyof typeof costLabels]}</small>
-              <strong>{money(value)}</strong>
+              <strong>{<Money value={value} />}</strong>
             </div>
           ))}
         </div>
@@ -141,11 +139,11 @@ export default async function CityPage({
               <div className="panel" key={style}>
                 <p className="eyebrow">{style}</p>
                 <h3>
-                  {money(e.low)}–{money(e.high)}
+                  {<Money value={e.low} />}–{<Money value={e.high} />}
                 </h3>
                 <p>
-                  Daily ground estimate: {money(e.dailyLow)}–
-                  {money(e.dailyHigh)}
+                  Daily ground estimate: {<Money value={e.dailyLow} />}–
+                  {<Money value={e.dailyHigh} />}
                 </p>
                 <Link
                   className="text-link"
@@ -173,7 +171,7 @@ export default async function CityPage({
                 <h3>{a.name}</h3>
                 <p>{a.description}</p>
                 <p>
-                  {a.cost ? money(a.cost) : "Free admission"} ·{" "}
+                  {a.cost ? <Money value={a.cost} /> : "Free admission"} ·{" "}
                   {a.durationMinutes} minutes
                 </p>
               </div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Copy, GitCompareArrows, Plus, Trash2 } from "lucide-react";
 import { cityById, countryById } from "@/data/travel-core";
 import { calculateTrip } from "@/features/budget/cost-engine";
-import { money } from "@/lib/currency";
+import { useMoney } from "@/components/currency-provider";
 import {
   deleteTrip,
   persistTrip,
@@ -15,6 +15,7 @@ import {
 import { EmptyState } from "@/components/empty-state";
 import type { Trip } from "@/types/trip";
 export function TripsLibrary() {
+  const { money } = useMoney();
   const trips = useTrips(),
     [selected, setSelected] = useState<string[]>([]),
     [pendingDelete, setPendingDelete] = useState<Trip | null>(null),

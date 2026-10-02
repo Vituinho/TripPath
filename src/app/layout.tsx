@@ -3,6 +3,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import "./globals.css";
 import { loadCatalog } from "@/services/catalog-repository";
+import { CurrencyProvider } from "@/components/currency-provider";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {
@@ -17,12 +18,19 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const catalog = await loadCatalog();
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body>
-        <Header />
-        {catalog.mode === "development seed" && <p className="catalog-mode" role="status">Development catalog · PostgreSQL unavailable. Set DATABASE_URL and run migrations and seed.</p>}
-        <main id="main-content">{children}</main>
-        <Footer />
+        <CurrencyProvider>
+          <Header />
+          {catalog.mode === "development seed" && (
+            <p className="catalog-mode" role="status">
+              Development catalog · PostgreSQL unavailable. Set DATABASE_URL and
+              run migrations and seed.
+            </p>
+          )}
+          <main id="main-content">{children}</main>
+          <Footer />
+        </CurrencyProvider>
       </body>
     </html>
   );

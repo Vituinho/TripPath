@@ -11,7 +11,7 @@ import {
   sortLabels,
 } from "@/types/catalog";
 import { styles, interests } from "@/types/trip";
-import { money } from "@/lib/currency";
+import { Money } from "@/components/money";
 import { preferenceParams, type EstimatePreferences } from "./estimates";
 import type { DiscoveryQuery, queryCatalog } from "./catalog-query";
 export type DestinationResult = ReturnType<typeof queryCatalog>["rows"][number];
@@ -58,7 +58,7 @@ export function DiscoveryCard({
           <div>
             <dt>Daily estimate · all travelers</dt>
             <dd>
-              {money(row.dailyLow)}–{money(row.dailyHigh)}
+              {<Money value={row.dailyLow} />}–{<Money value={row.dailyHigh} />}
             </dd>
           </div>
           <div>
@@ -74,7 +74,7 @@ export function DiscoveryCard({
             {preferences.travelers > 1 ? "s" : ""} · flights included
           </small>
           <strong>
-            {money(row.low)}–{money(row.high)}
+            {<Money value={row.low} />}–{<Money value={row.high} />}
           </strong>
           <small>
             From {preferences.origin} · {preferences.style}

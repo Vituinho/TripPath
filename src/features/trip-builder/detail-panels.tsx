@@ -11,9 +11,10 @@ import {
 import { cityById, countryById } from "@/data/travel-core";
 import { calculateTrip, costLabels } from "@/features/budget/cost-engine";
 import { generateItinerary } from "@/features/itinerary/schedule";
-import { money } from "@/lib/currency";
+import { useMoney } from "@/components/currency-provider";
 import type { CostBreakdown, TransportMode, Trip } from "@/types/trip";
 export function Overview({ trip }: { trip: Trip }) {
+  const { money } = useMoney();
   const cost = calculateTrip(trip),
     countries = [
       ...new Set(trip.destinations.map((d) => cityById[d.cityId].countryId)),
@@ -171,6 +172,7 @@ export function TransportPanel({
   trip: Trip;
   onChange: (key: string, mode: TransportMode) => void;
 }) {
+  const { money } = useMoney();
   const cost = calculateTrip(trip);
   return (
     <>
@@ -228,6 +230,7 @@ export function TransportPanel({
   );
 }
 export function HotelsPanel({ trip }: { trip: Trip }) {
+  const { money } = useMoney();
   return (
     <>
       <div className="section-subheading">
@@ -283,6 +286,7 @@ export function HotelsPanel({ trip }: { trip: Trip }) {
   );
 }
 export function FoodPanel({ trip }: { trip: Trip }) {
+  const { money } = useMoney();
   return (
     <>
       <div className="section-subheading">
@@ -321,6 +325,7 @@ export function FoodPanel({ trip }: { trip: Trip }) {
   );
 }
 export function BudgetDetail({ trip }: { trip: Trip }) {
+  const { money } = useMoney();
   const cost = calculateTrip(trip),
     colors = [
       "#466e53",

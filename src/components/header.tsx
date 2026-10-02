@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { CurrencySelector } from "./currency-provider";
 import {
   ArrowUpRight,
   Menu,
@@ -75,6 +76,7 @@ export function Header() {
             ))}
           </nav>
           <div className="header-actions">
+            <CurrencySelector />
             <button
               className="icon-button"
               onClick={toggleTheme}

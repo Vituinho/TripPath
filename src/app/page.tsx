@@ -17,7 +17,7 @@ import { countries, photo } from "@/data/travel";
 import { CountryCard, RouteCard } from "@/components/ui";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { templateTrip } from "@/features/trip-builder/trip-factory";
-import { money } from "@/lib/currency";
+import { Money } from "@/components/money";
 import { HomeDiscovery } from "@/features/discovery/home-sections";
 export default async function Home() {
   await loadCatalog();
@@ -117,17 +117,18 @@ export default async function Home() {
             <div className="preview-budget">
               <div>
                 <small>Estimated total</small>
-                <strong>{money(preview.total)}</strong>
+                <strong>{<Money value={preview.total} />}</strong>
               </div>
               <div className="preview-remaining">
-                <Check size={14} /> {money(preview.remaining)} under budget
+                <Check size={14} /> {<Money value={preview.remaining} />} under
+                budget
               </div>
             </div>
             <div className="progress-track">
               <span style={{ width: `${(preview.total / 15000) * 100}%` }} />
             </div>
             <div className="preview-bottom">
-              <span>Built around a {money(15000)} budget</span>
+              <span>Built around a {<Money value={15000} />} budget</span>
               <Link href="/plan/builder?template=spanish-sun">
                 Make it yours <ArrowUpRight size={14} />
               </Link>

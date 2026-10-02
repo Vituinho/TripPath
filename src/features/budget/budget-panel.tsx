@@ -1,7 +1,7 @@
 "use client";
 import { ArrowDown, Info, Sparkles, Wallet } from "lucide-react";
 import { calculateTrip, costLabels } from "./cost-engine";
-import { money } from "@/lib/currency";
+import { useMoney } from "@/components/currency-provider";
 import type { CostBreakdown, Trip } from "@/types/trip";
 export function BudgetPanel({
   trip,
@@ -10,6 +10,7 @@ export function BudgetPanel({
   trip: Trip;
   onOptimize: () => void;
 }) {
+  const { money } = useMoney();
   const cost = calculateTrip(trip),
     over = cost.remaining < 0;
   return (

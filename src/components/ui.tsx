@@ -10,7 +10,7 @@ import {
   type EstimatePreferences,
 } from "@/features/discovery/estimates";
 import { priceLabels } from "@/types/catalog";
-import { money } from "@/lib/currency";
+import { Money } from "@/components/money";
 import type { City, Country } from "@/types/trip";
 export function CountryCard({ country }: { country: Country }) {
   const lowest = Math.min(
@@ -39,7 +39,7 @@ export function CountryCard({ country }: { country: Country }) {
           <ArrowUpRight size={24} />
         </h3>
         <p>
-          From {money(lowest)} / day <span>{country.flag}</span>
+          From {<Money value={lowest} />} / day <span>{country.flag}</span>
         </p>
       </div>
     </Link>
@@ -70,14 +70,16 @@ export function CityCard({ city }: { city: City }) {
         </div>
         <div className="card-price">
           <strong>
-            {money(
-              destinationDailyCost({
-                cityId: city.id,
-                days: 1,
-                style: "Budget",
-                attractionIds: [],
-              }),
-            )}
+            {
+              <Money
+                value={destinationDailyCost({
+                  cityId: city.id,
+                  days: 1,
+                  style: "Budget",
+                  attractionIds: [],
+                })}
+              />
+            }
           </strong>
           <span>/ day · Budget estimate</span>
         </div>
@@ -150,7 +152,7 @@ export function RouteCard({
               {preferences.travelers > 1 ? "s" : ""} · from {preferences.origin}
             </small>
             <strong>
-              {money(route.low)}–{money(route.high)}
+              {<Money value={route.low} />}–{<Money value={route.high} />}
             </strong>
           </div>
           <span className="round-arrow">

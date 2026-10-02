@@ -6,11 +6,12 @@ import { ArrowUpRight, Plus } from "lucide-react";
 import { cityById, countryById } from "@/data/travel-core";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { duration } from "./detail-panels";
-import { money } from "@/lib/currency";
+import { useMoney } from "@/components/currency-provider";
 import { syncTrips, useTrips } from "@/services/trip-storage";
 import { EmptyState } from "@/components/empty-state";
 import type { Trip } from "@/types/trip";
 export function CompareTrips() {
+  const { money } = useMoney();
   const params = useSearchParams(),
     trips = useTrips(),
     ids = (params.get("ids") ?? "").split(",").filter(Boolean).slice(0, 3),

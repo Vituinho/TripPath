@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { cityById, countries, countryById, origins } from "@/data/travel-core";
-import { money, signedMoney } from "@/lib/currency";
+import { useMoney } from "@/components/currency-provider";
 import {
   calculateTrip,
   destinationDailyCost,
@@ -180,6 +180,7 @@ function Builder({
   initialCountry: string;
   editing: boolean;
 }) {
+  const { money, signedMoney } = useMoney();
   const router = useRouter();
   const [trip, setTrip] = useState(initial),
     [tab, setTab] = useState<Tab>(

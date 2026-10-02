@@ -21,9 +21,10 @@ import { preferencesSchema, type PreferencesForm } from "@/lib/validation";
 import { installCatalog, type CatalogSnapshot } from "@/data/travel-core";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { storeTrip } from "@/services/trip-storage";
-import { money } from "@/lib/currency";
+import { useMoney } from "@/components/currency-provider";
 import { interests, type Interest, type Trip } from "@/types/trip";
 export function PlanningForm() {
+  const { money } = useMoney();
   const [region, setRegion] = useState("");
   const router = useRouter(),
     [selectedInterests, setInterests] = useState<Interest[]>([
