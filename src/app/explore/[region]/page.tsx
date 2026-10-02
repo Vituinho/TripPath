@@ -1,5 +1,6 @@
 import { loadCatalog, getCities } from "@/services/catalog-repository";
 import { TravelImage } from "@/components/travel-image";
+import { Money } from "@/components/money";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { regions, regionById } from "@/data/regions";
@@ -108,7 +109,7 @@ export default async function RegionPage({
               page: 1,
             })}
           >
-            Find trips under R$ {b.toLocaleString("en-US")}
+            Find trips under <Money value={b} />
           </Link>
         ))}
       </div>

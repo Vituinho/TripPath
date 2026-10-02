@@ -54,7 +54,7 @@ export function CatalogGate({ children }: { children: React.ReactNode }) {
     ]),
   ];
   const key = `${ids.sort().join(",")}|${params.get("template") ?? ""}|${params.get("country") ?? ""}`;
-  const [loaded, setLoaded] = useState(false),
+  const [loadedKey, setLoadedKey] = useState(""),
     [error, setError] = useState(""),
     [offline, setOffline] = useState(false),
     [retry, setRetry] = useState(0);
@@ -67,7 +67,7 @@ export function CatalogGate({ children }: { children: React.ReactNode }) {
       controller.signal,
     )
       .then((result) => {
-        setLoaded(true);
+        setLoadedKey(key);
         setOffline(result.mode === "device cache");
         setError("");
       })
@@ -88,7 +88,7 @@ export function CatalogGate({ children }: { children: React.ReactNode }) {
         </button>
       </div>
     );
-  if (!loaded || ids.some((id) => !Object.hasOwn(cityById, id)))
+  if (!loadedKey || ids.some((id) => !Object.hasOwn(cityById, id)))
     return (
       <div className="loading-state" aria-busy="true">
         Loading your destinations…

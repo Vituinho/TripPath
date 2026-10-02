@@ -1,4 +1,5 @@
 import { TravelImage } from "@/components/travel-image";
+import { Money } from "@/components/money";
 import Link from "next/link";
 import { regions } from "@/data/regions";
 import { priceLevels, priceLabels } from "@/types/catalog";
@@ -83,7 +84,7 @@ export async function HomeDiscovery() {
               key={b}
               href={`/price-explorer?budget=${b}&days=7&travelers=1&style=Budget&origin=S%C3%A3o+Paulo`}
             >
-              For under R$ {b.toLocaleString("en-US")}
+              For under <Money value={b} />
             </Link>
           ))}
         </div>

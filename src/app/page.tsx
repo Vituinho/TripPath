@@ -200,8 +200,8 @@ export default async function Home() {
             ))}
           </div>
           <p className="estimate-note">
-            Illustrative travel estimates in BRL. Flights included. Your final
-            choices shape the total.
+            Illustrative travel estimates in your display currency. Flights
+            included. Your final choices shape the total.
           </p>
         </div>
       </section>

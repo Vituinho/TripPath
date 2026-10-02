@@ -49,8 +49,9 @@ export default async function Explore({
         </div>
         <p className="estimate-note">
           Price levels use the full estimated trip cost. Daily ranges exclude
-          arrival and return flights. All amounts are illustrative BRL
-          estimates, with an allowance for attractions and regional travel.
+          arrival and return flights. Estimates include an allowance for
+          attractions and regional travel. Prices are stored in BRL and shown in
+          your display currency.
         </p>
         {result.rows.length ? (
           <div className="city-grid discovery-grid">

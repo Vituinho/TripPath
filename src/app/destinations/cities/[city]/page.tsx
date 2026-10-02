@@ -67,7 +67,7 @@ export default async function CityPage({
         <span>
           {city.recommendedDays}–{city.recommendedDaysMax} days suggested
         </span>
-        <span>Local currency: {city.currency} · estimates in BRL</span>
+        <span>Local currency: {city.currency} · planning estimates</span>
         <span>{city.tags.join(" · ")}</span>
       </div>
       <DestinationMap

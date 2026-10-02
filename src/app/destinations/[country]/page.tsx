@@ -84,7 +84,7 @@ export default async function CountryPage({
           Suggested stay: {Math.min(5, localCities.length * 2)}–
           {Math.max(7, localCities.length * 3)} days
         </span>
-        <span>{country.currency} locally · estimates in BRL</span>
+        <span>{country.currency} locally · planning estimates</span>
       </div>
       <DestinationMap
         title={`Cities across ${country.name}`}
