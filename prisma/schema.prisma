@@ -2,37 +2,44 @@ generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
+
 datasource db {
   provider = "postgresql"
 }
+
 model User {
-  id        String @id
-  email     String @unique
+  id        String   @id
+  email     String?  @unique
   name      String?
   trips     Trip[]
   createdAt DateTime @default(now())
 }
+
 model Region {
-  id String @id
-  name String @unique
+  id           String    @id
+  name         String    @unique
   introduction String
-  image String
-  minimumDays Int
-  maximumDays Int
-  countries Country[]
+  image        String
+  minimumDays  Int
+  maximumDays  Int
+  countries    Country[]
 }
+
 model Country {
-  id          String @id
-  name        String
-  flag        String
-  description String
-  image       String
-  region      String
-  regionId    String @default("europe")
-  parentRegion Region @relation(fields: [regionId], references: [id])
-  currency    String @default("EUR")
-  cities      City[]
+  id              String @id
+  name            String
+  flag            String
+  description     String
+  image           String
+  region          String
+  regionId        String @default("europe")
+  parentRegion    Region @relation(fields: [regionId], references: [id])
+  currency        String @default("EUR")
+  flightRoundTrip Int    @default(4750)
+  flightMinutes   Int    @default(660)
+  cities          City[]
 }
+
 enum PriceLevel {
   VERY_CHEAP
   CHEAP
@@ -42,32 +49,40 @@ enum PriceLevel {
   VERY_EXPENSIVE
   HYPER_EXPENSIVE
 }
+
 model City {
-  id              String @id
-  countryId       String
-  country         Country @relation(fields: [countryId], references: [id])
-  name            String
-  description     String
-  image           String
-  recommendedDays Int
-  slug            String @unique
-  recommendedDaysMax Int @default(5)
-  attractionsAverage Int @default(65)
-  miscellaneousDaily Int @default(30)
-  regionalTransportDaily Int @default(20)
-  currency String @default("EUR")
-  priceLevel PriceLevel @default(MEDIUM)
-  latitude        Float
-  longitude       Float
-  tags            String[]
-  rates           Json
-  attractions     Attraction[]
-  destinations    TripDestination[]
+  id                     String                    @id
+  countryId              String
+  country                Country                   @relation(fields: [countryId], references: [id])
+  name                   String
+  description            String
+  image                  String
+  recommendedDays        Int
+  slug                   String                    @unique
+  recommendedDaysMax     Int                       @default(5)
+  attractionsAverage     Int                       @default(65)
+  miscellaneousDaily     Int                       @default(30)
+  regionalTransportDaily Int                       @default(20)
+  currency               String                    @default("EUR")
+  priceLevel             PriceLevel                @default(MEDIUM)
+  latitude               Float
+  longitude              Float
+  tags                   String[]
+  rates                  Json
+  attractions            Attraction[]
+  destinations           TripDestination[]
+  costProfiles           CityCostProfile[]
+  routeStops             RouteStop[]
+  outgoing               CatalogTransportSegment[] @relation("CatalogFrom")
+  incoming               CatalogTransportSegment[] @relation("CatalogTo")
+
+  @@index([countryId])
 }
+
 model Attraction {
-  id              String @id
+  id              String           @id
   cityId          String
-  city            City @relation(fields: [cityId], references: [id])
+  city            City             @relation(fields: [cityId], references: [id])
   name            String
   description     String
   image           String
@@ -76,60 +91,130 @@ model Attraction {
   localTransport  Int
   category        String
   rating          Float
+  latitude        Float?
+  longitude       Float?
   selections      TripAttraction[]
+
+  @@index([cityId])
 }
+
 model Trip {
-  id          String @id
-  userId      String
-  user        User @relation(fields: [userId], references: [id])
-  name        String
-  origin      String
-  startDate   String
-  travelers   Int
-  style       String
-  pace        String
-  interests   String[]
-  status      String @default("Draft")
-  updatedAt   DateTime @updatedAt
-  destinations TripDestination[]
-  segments     TransportSegment[]
-  budget       TripBudget?
+  id              String             @id
+  userId          String
+  user            User               @relation(fields: [userId], references: [id])
+  name            String
+  origin          String
+  startDate       String
+  travelers       Int
+  style           String
+  pace            String
+  interests       String[]
+  status          String             @default("Draft")
+  updatedAt       DateTime           @updatedAt
+  createdAt       DateTime           @default(now())
+  clientUpdatedAt DateTime           @default(now())
+  costSnapshot    Json?
+  currency        String             @default("BRL")
+  destinations    TripDestination[]
+  segments        TransportSegment[]
+  budget          TripBudget?
+
+  @@index([userId, updatedAt])
 }
+
 model TripDestination {
-  id          String @id @default(cuid())
+  id          String           @id @default(cuid())
   tripId      String
-  trip        Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip        Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
   cityId      String
-  city        City @relation(fields: [cityId], references: [id])
+  city        City             @relation(fields: [cityId], references: [id])
   position    Int
   days        Int
   style       String
   attractions TripAttraction[]
+
   @@unique([tripId, cityId])
+  @@unique([tripId, position])
 }
+
 model TripAttraction {
   destinationId String
   destination   TripDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   attractionId  String
-  attraction    Attraction @relation(fields: [attractionId], references: [id])
+  attraction    Attraction      @relation(fields: [attractionId], references: [id])
+
   @@id([destinationId, attractionId])
 }
+
 model TransportSegment {
-  id        String @id @default(cuid())
-  tripId    String
-  trip      Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  routeKey  String
-  fromCity  String
-  toCity    String
-  mode      String
-  cost      Int
-  minutes   Int
+  id       String @id @default(cuid())
+  tripId   String
+  trip     Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  routeKey String
+  fromCity String
+  toCity   String
+  mode     String
+  cost     Int
+  minutes  Int
+
   @@unique([tripId, routeKey])
 }
+
 model TripBudget {
-  tripId     String @id
-  trip       Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  limit      Int
-  total      Int
-  breakdown  Json
+  tripId    String @id
+  trip      Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  limit     Int
+  total     Int
+  breakdown Json
+}
+
+model CityCostProfile {
+  cityId        String
+  city          City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  style         String
+  accommodation Int
+  food          Int
+  transport     Int
+  currency      String   @default("BRL")
+  provider      String   @default("TripPath seed")
+  source        String   @default("estimated")
+  updatedAt     DateTime @updatedAt
+
+  @@id([cityId, style])
+}
+
+model TravelRoute {
+  id    String      @id
+  slug  String      @unique
+  name  String
+  label String
+  tags  String[]
+  stops RouteStop[]
+}
+
+model RouteStop {
+  routeId  String
+  route    TravelRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  cityId   String
+  city     City        @relation(fields: [cityId], references: [id])
+  position Int
+
+  @@id([routeId, position])
+  @@unique([routeId, cityId])
+}
+
+model CatalogTransportSegment {
+  fromCityId String
+  fromCity   City     @relation("CatalogFrom", fields: [fromCityId], references: [id])
+  toCityId   String
+  toCity     City     @relation("CatalogTo", fields: [toCityId], references: [id])
+  mode       String
+  cost       Int
+  minutes    Int
+  currency   String   @default("BRL")
+  provider   String   @default("TripPath seed")
+  source     String   @default("estimated")
+  updatedAt  DateTime @updatedAt
+
+  @@id([fromCityId, toCityId, mode])
 }

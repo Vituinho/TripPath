@@ -1,9 +1,17 @@
-import "dotenv/config";
+import { config } from "dotenv";
+config({ path: [".env.local", ".env"], quiet: true });
 import { getDb } from "../src/lib/db";
-import { countries, cities, attractions } from "../src/data/travel";
+import {
+  countries,
+  cities,
+  attractions,
+  routeTemplates,
+  seededRoutes,
+  flightProfiles,
+} from "../src/data/travel";
 import { regions } from "../src/data/regions";
 import type { Prisma } from "../src/generated/prisma/client";
-async function seed() {
+export async function seedCatalog() {
   const db = getDb();
   try {
     for (const region of regions) {
@@ -24,8 +32,16 @@ async function seed() {
     for (const country of countries)
       await db.country.upsert({
         where: { id: country.id },
-        create: country,
-        update: country,
+        create: {
+          ...country,
+          flightRoundTrip: flightProfiles[country.id].roundTrip,
+          flightMinutes: flightProfiles[country.id].minutes,
+        },
+        update: {
+          ...country,
+          flightRoundTrip: flightProfiles[country.id].roundTrip,
+          flightMinutes: flightProfiles[country.id].minutes,
+        },
       });
     for (const city of cities) {
       const data = {
@@ -52,6 +68,13 @@ async function seed() {
         create: data,
         update: data,
       });
+      for (const [style, rates] of Object.entries(city.rates)) {
+        await db.cityCostProfile.upsert({
+          where: { cityId_style: { cityId: city.id, style } },
+          create: { cityId: city.id, style, ...rates },
+          update: rates,
+        });
+      }
     }
     for (const attraction of attractions)
       await db.attraction.upsert({
@@ -59,6 +82,46 @@ async function seed() {
         create: attraction,
         update: attraction,
       });
+    for (const route of routeTemplates) {
+      await db.$transaction(async (tx) => {
+        const data = {
+          name: route.name,
+          label: route.label,
+          tags: route.tags,
+          slug: route.id,
+        };
+        await tx.travelRoute.upsert({
+          where: { id: route.id },
+          create: { id: route.id, ...data },
+          update: data,
+        });
+        await tx.routeStop.deleteMany({ where: { routeId: route.id } });
+        await tx.routeStop.createMany({
+          data: route.cityIds.map((cityId, position) => ({
+            routeId: route.id,
+            cityId,
+            position,
+          })),
+        });
+      });
+    }
+    for (const [key, options] of Object.entries(seededRoutes)) {
+      const [fromCityId, toCityId] = key.split(":");
+      for (const option of options) {
+        const data = { fromCityId, toCityId, ...option };
+        await db.catalogTransportSegment.upsert({
+          where: {
+            fromCityId_toCityId_mode: {
+              fromCityId,
+              toCityId,
+              mode: option.mode,
+            },
+          },
+          create: data,
+          update: data,
+        });
+      }
+    }
     console.info(
       `Seeded ${countries.length} countries, ${cities.length} cities and ${attractions.length} attractions.`,
     );
@@ -66,7 +129,8 @@ async function seed() {
     await db.$disconnect();
   }
 }
-seed().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+if (process.argv[1]?.replace(/\\/g, "/").endsWith("prisma/seed.ts"))
+  seedCatalog().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
