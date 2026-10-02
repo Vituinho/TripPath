@@ -1,73 +1,91 @@
 import type { Metadata } from "next";
-import { countries, routeTemplates } from "@/data/travel";
 import { CountryCard, RouteCard } from "@/components/ui";
-export const metadata: Metadata = { title: "Explore Europe" };
-export default function Explore() {
-  const collections = [
-    { title: "Budget-friendly trips", ids: ["iberian-budget", "spanish-sun"] },
-    {
-      title: "Multi-country itineraries",
-      ids: ["portugal-spain", "europe-adventure"],
-    },
-    { title: "Nature trips", ids: ["alpine-escape"] },
-    { title: "Food trips", ids: ["italian-days", "portugal-spain"] },
-    { title: "City trips", ids: ["city-stories"] },
-  ];
+import {
+  parseDiscovery,
+  queryCatalog,
+  type SearchParams,
+} from "@/features/discovery/catalog-query";
+import {
+  DiscoveryCard,
+  DiscoveryFilters,
+  Pagination,
+} from "@/features/discovery/components";
+export const metadata: Metadata = { title: "Explore the world" };
+export default async function Explore({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const query = parseDiscovery(await searchParams),
+    result = queryCatalog(query);
   return (
     <div className="container page-content">
       <div className="page-heading">
         <p className="eyebrow">FOLLOW YOUR CURIOSITY</p>
-        <h1>A whole continent of possibilities.</h1>
-        <p>Find a destination, borrow a route, and make the journey yours.</p>
+        <h1>Explore the world</h1>
+        <p>117 cities. Five regions. A path for every budget.</p>
       </div>
-      <div className="collection-nav">
-        {[
-          "countries",
-          "routes",
-          "budget-friendly-trips",
-          "multi-country-itineraries",
-          "nature-trips",
-          "food-trips",
-          "city-trips",
-        ].map((id) => (
-          <a className="chip" key={id} href={`#${id}`}>
-            {id.replaceAll("-", " ")}
-          </a>
-        ))}
-      </div>
-      <section id="countries" className="section compact-section">
+      <DiscoveryFilters query={query} />
+      <section className="section compact-section">
         <div className="section-heading">
-          <h2>Popular countries</h2>
-          <span className="muted">10 places to fall in love with</span>
+          <div>
+            <h2>
+              {query.q ? `Places for “${query.q}”` : "Find your next chapter"}
+            </h2>
+            <p>
+              {result.total} destinations · estimates for {query.days} days,{" "}
+              {query.travelers} traveler{query.travelers > 1 ? "s" : ""},{" "}
+              {query.style}, from {query.origin}
+            </p>
+          </div>
         </div>
-        <div className="country-grid explore-countries">
-          {countries.map((country) => (
-            <CountryCard country={country} key={country.id} />
-          ))}
-        </div>
+        <p className="estimate-note">
+          Price levels use the full estimated trip cost. Daily ranges exclude
+          arrival and return flights. All amounts are illustrative BRL
+          estimates, with an allowance for attractions and regional travel.
+        </p>
+        {result.rows.length ? (
+          <div className="city-grid discovery-grid">
+            {result.rows.map((row) => (
+              <DiscoveryCard key={row.city.id} row={row} preferences={query} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <h2>A different path might fit.</h2>
+            <p>
+              Try a shorter stay, another origin, a wider budget, or fewer
+              filters.
+            </p>
+          </div>
+        )}
+        <Pagination
+          query={query}
+          path="/explore"
+          pages={result.pages}
+          page={result.page}
+        />
       </section>
-      <section id="routes" className="section compact-section">
-        <h2>Popular European routes</h2>
-        <div className="route-grid">
-          {routeTemplates.slice(0, 3).map((route, index) => (
-            <RouteCard key={route.id} templateId={route.id} index={index} />
-          ))}
-        </div>
-      </section>
-      {collections.map((collection) => (
-        <section
-          className="section compact-section"
-          id={collection.title.toLowerCase().replaceAll(" ", "-")}
-          key={collection.title}
-        >
-          <h2>{collection.title}</h2>
-          <div className="route-grid">
-            {collection.ids.map((id, index) => (
-              <RouteCard key={id} templateId={id} index={index} />
+      {result.countries.length > 0 && (
+        <section className="section compact-section">
+          <h2>Countries to explore</h2>
+          <div className="country-grid">
+            {result.countries.map((c) => (
+              <CountryCard country={c} key={c.id} />
             ))}
           </div>
         </section>
-      ))}
+      )}
+      {result.routes.length > 0 && (
+        <section className="section compact-section">
+          <h2>Routes with these places</h2>
+          <div className="route-grid">
+            {result.routes.map((r) => (
+              <RouteCard templateId={r.id} key={r.id} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
