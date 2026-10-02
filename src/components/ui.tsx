@@ -1,11 +1,14 @@
 import { ArrowUpRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import { cityById, countryById } from "@/data/travel";
+import { destinationDailyCost } from "@/features/budget/cost-engine";
+import { describeRoute } from "@/features/discovery/routes";
 import {
-  calculateTrip,
-  destinationDailyCost,
-} from "@/features/budget/cost-engine";
-import { templateTrip } from "@/features/trip-builder/trip-factory";
+  defaultPreferences,
+  preferenceParams,
+  type EstimatePreferences,
+} from "@/features/discovery/estimates";
+import { priceLabels } from "@/types/catalog";
 import { money } from "@/lib/currency";
 import type { City, Country } from "@/types/trip";
 export function CountryCard({ country }: { country: Country }) {
@@ -84,15 +87,21 @@ export function CityCard({ city }: { city: City }) {
 export function RouteCard({
   templateId,
   index = 0,
+  preferences = defaultPreferences,
+  days,
 }: {
   templateId: string;
   index?: number;
+  preferences?: EstimatePreferences;
+  days?: number;
 }) {
-  const trip = templateTrip(templateId, { style: "Budget" }),
-    cost = calculateTrip(trip),
+  const route = describeRoute(templateId, preferences, days),
+    { trip, cost } = route,
     city = cityById[trip.destinations[0].cityId];
+  const params = preferenceParams({ ...preferences, days: cost.days });
+  params.set("template", templateId);
   return (
-    <Link className="route-card" href={`/plan/builder?template=${templateId}`}>
+    <Link className="route-card" href={`/plan/builder?${params}`}>
       <div className="card-photo">
         <img src={city.image} alt={city.name} loading="lazy" />
         <span className="photo-badge">
@@ -112,10 +121,35 @@ export function RouteCard({
         <p className="route-path">
           {trip.destinations.map((d) => cityById[d.cityId].name).join(" → ")}
         </p>
+        <div className="tag-row">
+          <span className="tag">{priceLabels[route.priceLevel]}</span>
+          {route.tags.slice(0, 2).map((tag) => (
+            <span className="tag" key={tag}>
+              {tag}
+            </span>
+          ))}
+        </div>
+        <p className="cost-explanation">
+          {route.countries.map((c) => c.name).join(" · ")} · Suggested:{" "}
+          {route.recommendedDuration} days
+          <br />
+          {route.transportSegments.length
+            ? route.transportSegments
+                .map(
+                  (s) => `${s.mode} ${Math.round((s.minutes / 60) * 10) / 10}h`,
+                )
+                .join(" · ")
+            : "One city, more time to explore"}
+        </p>
         <div className="card-price">
           <div>
-            <small>Estimated total · 1 traveler</small>
-            <strong>{money(cost.total)}</strong>
+            <small>
+              Estimated total · {preferences.travelers} travelers · from{" "}
+              {preferences.origin}
+            </small>
+            <strong>
+              {money(route.low)}–{money(route.high)}
+            </strong>
           </div>
           <span className="round-arrow">
             <ArrowUpRight size={20} />

@@ -10,6 +10,7 @@ import { flightProfiles as worldFlights } from "./global/countries";
 import { calculateTrip } from "@/features/budget/cost-engine";
 import { classifyPrice } from "@/features/budget/price-levels";
 import { createMockTravelProvider } from "@/services/travel-provider";
+import { globalRouteTemplates, globalTransport } from "./global/routes";
 import type { Trip } from "@/types/trip";
 
 export const photo = (id: string) =>
@@ -1015,6 +1016,7 @@ export const cityAttractions = (id: string) =>
   attractions.filter((attraction) => attraction.cityId === id);
 
 export const seededRoutes: Record<string, TransportOption[]> = {
+  ...globalTransport,
   "madrid:barcelona": [
     { mode: "Train", cost: 280, minutes: 165 },
     { mode: "Bus", cost: 140, minutes: 465 },
@@ -1089,6 +1091,7 @@ export const origins: Record<string, { outbound: number; inbound: number }> = {
   London: { outbound: 480, inbound: 440 },
 };
 export const routeTemplates = [
+  ...globalRouteTemplates,
   {
     id: "spanish-sun",
     name: "A little Spanish sunshine",
