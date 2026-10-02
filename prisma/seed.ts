@@ -40,6 +40,7 @@ async function seed() {
         latitude: city.latitude,
         longitude: city.longitude,
         currency: city.currency,
+        priceLevel: city.priceLevel,
         tags: city.tags,
         attractionsAverage: city.attractionsAverage,
         miscellaneousDaily: city.miscellaneousDaily,

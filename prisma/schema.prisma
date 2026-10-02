@@ -33,6 +33,15 @@ model Country {
   currency    String @default("EUR")
   cities      City[]
 }
+enum PriceLevel {
+  VERY_CHEAP
+  CHEAP
+  MEDIUM
+  MEDIUM_EXPENSIVE
+  EXPENSIVE
+  VERY_EXPENSIVE
+  HYPER_EXPENSIVE
+}
 model City {
   id              String @id
   countryId       String
@@ -47,6 +56,7 @@ model City {
   miscellaneousDaily Int @default(30)
   regionalTransportDaily Int @default(20)
   currency String @default("EUR")
+  priceLevel PriceLevel @default(MEDIUM)
   latitude        Float
   longitude       Float
   tags            String[]

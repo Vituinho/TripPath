@@ -6,6 +6,11 @@ import type {
   TransportOption,
 } from "@/types/trip";
 import { globalCatalog, worldCountries } from "./global";
+import { flightProfiles as worldFlights } from "./global/countries";
+import { calculateTrip } from "@/features/budget/cost-engine";
+import { classifyPrice } from "@/features/budget/price-levels";
+import { createMockTravelProvider } from "@/services/travel-provider";
+import type { Trip } from "@/types/trip";
 
 export const photo = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=85`;
@@ -940,11 +945,63 @@ const europeanAttractions: Attraction[] = europeanCities.flatMap((city) =>
 );
 export const countries: Country[] = [...europeanCountries, ...worldCountries];
 const global = globalCatalog(europeanCountries);
-export const cities: City[] = [...europeanCities, ...global.cities];
+const rawCities: City[] = [...europeanCities, ...global.cities];
 export const attractions: Attraction[] = [
   ...europeanAttractions,
   ...global.attractions,
 ];
+export const flightProfiles = Object.fromEntries(
+  countries.map((country) => [
+    country.id,
+    worldFlights[country.id] ?? {
+      roundTrip:
+        country.id === "switzerland"
+          ? 5350
+          : country.id === "united-kingdom"
+            ? 5150
+            : 4750,
+      minutes: 720,
+    },
+  ]),
+);
+const referenceCatalog = {
+  cities: Object.fromEntries(rawCities.map((c) => [c.id, c])),
+  attractions: Object.fromEntries(attractions.map((a) => [a.id, a])),
+};
+const referenceProvider = createMockTravelProvider(
+  referenceCatalog.cities,
+  flightProfiles,
+);
+// Stored category is a seven-day Budget trip from São Paulo for one traveler.
+// Discovery recomputes it for the user's actual preferences.
+export const cities: City[] = rawCities.map((city) => {
+  const trip: Trip = {
+    id: "reference",
+    name: city.name,
+    origin: "São Paulo",
+    startDate: "",
+    travelers: 1,
+    budget: 0,
+    style: "Budget",
+    pace: "Balanced",
+    interests: [],
+    transportPreferences: {},
+    updatedAt: "",
+    status: "Draft",
+    destinations: [
+      { cityId: city.id, days: 7, style: "Budget", attractionIds: [] },
+    ],
+  };
+  return {
+    ...city,
+    priceLevel: classifyPrice(
+      calculateTrip(trip, referenceProvider, {
+        catalog: referenceCatalog,
+        includeEstimationAllowances: true,
+      }).total,
+    ),
+  };
+});
 export const cityById = Object.fromEntries(
   cities.map((city) => [city.id, city]),
 ) as Record<string, City>;

@@ -1,4 +1,9 @@
-import { attractionById, cityById } from "@/data/travel";
+import { attractionById, cityById } from "@/data/travel-core";
+import type { CityCore, AttractionCore } from "@/types/travel-core";
+export interface CostCatalog {
+  cities: Record<string, CityCore>;
+  attractions: Record<string, AttractionCore>;
+}
 import {
   mockTravelProvider,
   type TravelProvider,
@@ -27,13 +32,25 @@ export function destinationDailyCost(
   const rates = cityById[destination.cityId].rates[destination.style];
   return (
     rates.accommodation * Math.ceil(travelers / 2) +
-    (rates.food + rates.transport + 18 + 30) * travelers
+    (rates.food +
+      rates.transport +
+      18 +
+      cityById[destination.cityId].miscellaneousDaily) *
+      travelers
   );
 }
 export function calculateTrip(
   trip: Trip,
   provider: TravelProvider = mockTravelProvider,
+  options: {
+    catalog?: CostCatalog;
+    includeEstimationAllowances?: boolean;
+  } = {},
 ): TripCost {
+  const catalog = options.catalog ?? {
+    cities: cityById,
+    attractions: attractionById,
+  };
   const breakdown: CostBreakdown = {
     flights: 0,
     accommodation: 0,
@@ -47,22 +64,36 @@ export function calculateTrip(
   const days = trip.destinations.reduce((sum, d) => sum + d.days, 0);
   const segments: TransportSegment[] = [];
   trip.destinations.forEach((destination, index) => {
-    const rates = cityById[destination.cityId].rates[destination.style];
+    const city = catalog.cities[destination.cityId];
+    const rates = city.rates[destination.style];
     // Every destination day has a night except the final day of the entire trip.
     const nights =
       destination.days - (index === trip.destinations.length - 1 ? 1 : 0);
     breakdown.accommodation +=
       rates.accommodation * nights * Math.ceil(trip.travelers / 2);
     breakdown.food += rates.food * destination.days * trip.travelers;
+    breakdown.miscellaneous +=
+      city.miscellaneousDaily * destination.days * trip.travelers;
     breakdown.localTransport +=
       rates.transport * destination.days * trip.travelers;
+    let selectedTickets = 0;
     destination.attractionIds.forEach((id) => {
-      const attraction = attractionById[id];
+      const attraction = catalog.attractions[id];
       if (attraction?.cityId === destination.cityId) {
         breakdown.attractions += attraction.cost * trip.travelers;
+        selectedTickets += attraction.cost * trip.travelers;
         breakdown.localTransport += attraction.localTransport * trip.travelers;
       }
     });
+    if (options.includeEstimationAllowances) {
+      breakdown.attractions += Math.max(
+        0,
+        city.attractionsAverage * destination.days * trip.travelers -
+          selectedTickets,
+      );
+      breakdown.intercityTransport +=
+        city.regionalTransportDaily * destination.days * trip.travelers;
+    }
     if (index > 0) {
       const from = trip.destinations[index - 1].cityId,
         to = destination.cityId,
@@ -83,7 +114,6 @@ export function calculateTrip(
     );
     breakdown.flights = (flights.outbound + flights.inbound) * trip.travelers;
     breakdown.insurance = 18 * days * trip.travelers;
-    breakdown.miscellaneous = 30 * days * trip.travelers;
   }
   const total = Object.values(breakdown).reduce((sum, cost) => sum + cost, 0);
   return {
