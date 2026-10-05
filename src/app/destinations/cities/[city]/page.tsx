@@ -1,8 +1,9 @@
 import { loadCatalog, getCities } from "@/services/catalog-repository";
+import { connection } from "next/server";
 import { TravelImage } from "@/components/travel-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cities, cityById, countryById, cityAttractions } from "@/data/travel";
+import { cityById, countryById, cityAttractions } from "@/data/travel";
 import { regionById } from "@/data/regions";
 import {
   parseDiscovery,
@@ -15,10 +16,6 @@ import { styles } from "@/types/trip";
 import { costLabels } from "@/features/budget/cost-engine";
 import { DestinationMap } from "@/features/maps/destination-map";
 import { validCoordinates } from "@/features/maps/geometry";
-export async function generateStaticParams() {
-  await loadCatalog();
-  return cities.map((c) => ({ city: c.slug }));
-}
 export async function generateMetadata({
   params,
 }: {
@@ -35,6 +32,7 @@ export default async function CityPage({
   params: Promise<{ city: string }>;
   searchParams: Promise<SearchParams>;
 }) {
+  await connection();
   await loadCatalog();
   const { city: id } = await params;
   if (!Object.hasOwn(cityById, id)) notFound();

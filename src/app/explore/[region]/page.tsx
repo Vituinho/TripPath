@@ -3,7 +3,7 @@ import { TravelImage } from "@/components/travel-image";
 import { Money } from "@/components/money";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { regions, regionById } from "@/data/regions";
+import { regionById } from "@/data/regions";
 import { countries, routeTemplates, cityById } from "@/data/travel";
 import { CountryCard, RouteCard } from "@/components/ui";
 import {
@@ -17,10 +17,6 @@ import {
   Pagination,
   queryHref,
 } from "@/features/discovery/components";
-export async function generateStaticParams() {
-  await loadCatalog();
-  return regions.map((r) => ({ region: r.id }));
-}
 export async function generateMetadata({
   params,
 }: {

@@ -92,6 +92,12 @@ function cityFromRow(row: CityRow): City {
   };
 }
 export type CatalogMode = "database" | "development seed";
+export class CatalogNotSeededError extends Error {
+  constructor() {
+    super("TripPath catalog has not been seeded. Run npm run db:seed.");
+    this.name = "CatalogNotSeededError";
+  }
+}
 export interface CatalogData {
   snapshot: CatalogSnapshot;
   countries: Country[];
@@ -131,7 +137,7 @@ export async function loadCatalog(): Promise<CatalogData> {
           }),
           db.catalogTransportSegment.findMany(),
         ]);
-      if (!cityRows.length) throw new DatabaseUnavailableError();
+      if (!cityRows.length) throw new CatalogNotSeededError();
       const transport: CatalogSnapshot["seededRoutes"] = {};
       segments.forEach((segment) =>
         (transport[`${segment.fromCityId}:${segment.toCityId}`] ??= []).push({
@@ -174,6 +180,11 @@ export async function loadCatalog(): Promise<CatalogData> {
         },
       };
     } catch (error) {
+      if (
+        process.env.NODE_ENV === "production" &&
+        error instanceof CatalogNotSeededError
+      )
+        throw error;
       if (process.env.NODE_ENV === "production")
         throw new DatabaseUnavailableError();
       if (process.env.NODE_ENV !== "test")

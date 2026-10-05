@@ -1,18 +1,15 @@
 import { loadCatalog, getCities } from "@/services/catalog-repository";
+import { connection } from "next/server";
 import { TravelImage } from "@/components/travel-image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Wallet } from "lucide-react";
-import { countries, cities, countryById, routeTemplates } from "@/data/travel";
+import { cities, countryById, routeTemplates } from "@/data/travel";
 import { CityCard, RouteCard } from "@/components/ui";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
 import { Money } from "@/components/money";
 import { regionById } from "@/data/regions";
 import { DestinationMap } from "@/features/maps/destination-map";
-export async function generateStaticParams() {
-  await loadCatalog();
-  return countries.map((country) => ({ country: country.id }));
-}
 export async function generateMetadata({
   params,
 }: {
@@ -27,6 +24,7 @@ export default async function CountryPage({
 }: {
   params: Promise<{ country: string }>;
 }) {
+  await connection();
   await loadCatalog();
   const { country: id } = await params,
     country = countryById[id];
