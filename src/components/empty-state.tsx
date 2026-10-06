@@ -1,5 +1,7 @@
+"use client";
 import { ArrowUpRight, MapPin } from "lucide-react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/localized-link";
+import { useT } from "@/i18n/client";
 export function EmptyState({
   title,
   description,
@@ -11,15 +13,16 @@ export function EmptyState({
   href?: string;
   action?: string;
 }) {
+  const t = useT();
   return (
     <div className="empty-state">
       <span className="empty-icon">
         <MapPin size={32} />
       </span>
-      <h2>{title}</h2>
-      <p>{description}</p>
+      <h2>{t(title)}</h2>
+      <p>{t(description)}</p>
       <Link href={href} className="button">
-        {action}
+        {t(action)}
         <ArrowUpRight size={17} />
       </Link>
     </div>

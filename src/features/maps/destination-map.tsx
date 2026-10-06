@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { TravelMap } from "./map";
 import type { MapPoint } from "./geometry";
+import { useT } from "@/i18n/client";
 export function DestinationMap({
   points,
   title,
@@ -9,6 +10,7 @@ export function DestinationMap({
   points: MapPoint[];
   title: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false),
     [selected, setSelected] = useState<string>();
   return (
@@ -20,7 +22,7 @@ export function DestinationMap({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? "Hide map" : "Show destination map"}
+          {open ? t("Hide map") : t("Show destination map")}
         </button>
       </div>
       {open && (

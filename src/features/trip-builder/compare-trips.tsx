@@ -1,7 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/localized-link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { cityById, countryById } from "@/data/travel-core";
 import { calculateTrip as calculateEstimate } from "@/features/budget/cost-engine";
@@ -10,7 +10,9 @@ import { useMoney } from "@/components/currency-provider";
 import { syncTrips, useTrips } from "@/services/trip-storage";
 import { EmptyState } from "@/components/empty-state";
 import type { Trip } from "@/types/trip";
+import { useT } from "@/i18n/client";
 export function CompareTrips() {
+  const t = useT();
   const calculateTrip = (trip: Trip) =>
     trip.costSnapshot ?? calculateEstimate(trip);
   const { money } = useMoney();
@@ -21,10 +23,10 @@ export function CompareTrips() {
   useEffect(() => {
     syncTrips().catch((error) =>
       setNotice(
-        error instanceof Error ? error.message : "Could not sync trips.",
+        error instanceof Error ? t(error.message) : t("Could not sync trips."),
       ),
     );
-  }, []);
+  }, [t]);
   const selected = ids.flatMap((id) => {
     const trip = trips.find((trip) => trip.id === id);
     return trip ? [trip] : [];
@@ -37,7 +39,10 @@ export function CompareTrips() {
     {
       label: "Duration",
       value: (trip) =>
-        `${calculateTrip(trip).days} days · ${calculateTrip(trip).nights} nights`,
+        t("{days} days · {nights} nights", {
+          days: calculateTrip(trip).days,
+          nights: calculateTrip(trip).nights,
+        }),
     },
     {
       label: "Countries",
@@ -58,17 +63,30 @@ export function CompareTrips() {
     {
       label: "Accommodation",
       value: (trip) =>
-        [...new Set(trip.destinations.map((d) => d.style))].join(" / "),
+        [...new Set(trip.destinations.map((d) => t(d.style)))].join(" / "),
     },
     {
       label: "Attractions",
       value: (trip) =>
-        `${trip.destinations.reduce((sum, d) => sum + d.attractionIds.length, 0)} selected`,
+        t("{count} selected", {
+          count: trip.destinations.reduce(
+            (sum, d) => sum + d.attractionIds.length,
+            0,
+          ),
+        }),
     },
     {
       label: "Travel time",
       value: (trip) =>
-        `${duration(calculateTrip(trip).segments.reduce((sum, segment) => sum + segment.minutes, 0)) || "0m"} between cities`,
+        t("{duration} between cities", {
+          duration:
+            duration(
+              calculateTrip(trip).segments.reduce(
+                (sum, segment) => sum + segment.minutes,
+                0,
+              ),
+            ) || "0m",
+        }),
     },
     {
       label: "Average / day",
@@ -78,36 +96,44 @@ export function CompareTrips() {
     {
       label: "Budget remaining",
       value: (trip) =>
-        `${calculateTrip(trip).remaining < 0 ? "Over by " : "Remaining "}${money(Math.abs(calculateTrip(trip).remaining))}`,
+        `${t(calculateTrip(trip).remaining < 0 ? "Over by" : "Remaining")} ${money(Math.abs(calculateTrip(trip).remaining))}`,
     },
     {
       label: "Travelers",
-      value: (trip) => `${trip.travelers} · from ${trip.origin}`,
+      value: (trip) =>
+        t("{count} · from {origin}", {
+          count: trip.travelers,
+          origin: trip.origin,
+        }),
     },
-    { label: "Travel dates", value: (trip) => trip.startDate || "Flexible" },
+    { label: "Travel dates", value: (trip) => trip.startDate || t("Flexible") },
   ];
   return (
     <div className="container page-content">
       <div className="page-heading">
-        <p className="eyebrow">DIFFERENT PATHS. YOUR DECISION.</p>
-        <h1>See your trips side by side.</h1>
+        <p className="eyebrow">{t("DIFFERENT PATHS. YOUR DECISION.")}</p>
+        <h1>{t("See your trips side by side.")}</h1>
         <p>
-          Compare the places, pace, and prices. Choose what fits the journey you
-          want.
+          {t(
+            "Compare the places, pace, and prices. Choose what fits the journey you want.",
+          )}
         </p>
       </div>
       {notice && <div className="notice">{notice}</div>}
       <div className="comparison-bar">
-        <span>{selected.length} of 3 trips selected</span>
+        <span>
+          {t("{count} of 3 trips selected", { count: selected.length })}
+        </span>
         <Link href="/trips" className="text-link">
           <Plus size={15} />
-          Choose trips from my library
+          {t("Choose trips from my library")}
         </Link>
       </div>
       {selected.length < 2 && (
         <div className="notice">
-          Choose at least two saved trips to compare. You can also compare
-          generated suggestions on Plan a trip.
+          {t(
+            "Choose at least two saved trips to compare. You can also compare generated suggestions on Plan a trip.",
+          )}
         </div>
       )}
       {!selected.length ? (
@@ -121,11 +147,11 @@ export function CompareTrips() {
         <div className="comparison-table-wrap">
           <table className="comparison-table">
             <caption className="sr-only">
-              Trip cost and itinerary comparison
+              {t("Trip cost and itinerary comparison")}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Your possibilities</th>
+                <th scope="col">{t("Your possibilities")}</th>
                 {selected.map((trip) => (
                   <td key={trip.id}>
                     <h3>{trip.name}</h3>
@@ -133,7 +159,7 @@ export function CompareTrips() {
                       className="button button-small button-outline"
                       href={`/trip/${trip.id}`}
                     >
-                      Open trip
+                      {t("Open trip")}
                       <ArrowUpRight size={14} />
                     </Link>
                   </td>
@@ -143,7 +169,7 @@ export function CompareTrips() {
             <tbody>
               {rows.map((row, index) => (
                 <tr key={row.label}>
-                  <th scope="row">{row.label}</th>
+                  <th scope="row">{t(row.label)}</th>
                   {selected.map((trip) => (
                     <td key={trip.id}>
                       {index === 0 ? (

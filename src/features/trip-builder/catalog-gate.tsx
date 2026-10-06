@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { installCatalog, cityById } from "@/data/travel-core";
 import { readDraft, useTrips } from "@/services/trip-storage";
+import { useT } from "@/i18n/client";
 import {
   cachedCatalogResult,
   catalogResponseSchema,
@@ -34,6 +35,7 @@ export async function fetchCatalog(
   }
 }
 export function CatalogGate({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const params = useSearchParams(),
     trips = useTrips();
   const hydrated = useSyncExternalStore(
@@ -79,27 +81,28 @@ export function CatalogGate({ children }: { children: React.ReactNode }) {
   if (error)
     return (
       <div className="container loading-state" role="alert">
-        {error}{" "}
+        {t(error)}{" "}
         <button
           className="button button-outline"
           onClick={() => setRetry(retry + 1)}
         >
-          Retry
+          {t("Retry")}
         </button>
       </div>
     );
   if (!loadedKey || ids.some((id) => !Object.hasOwn(cityById, id)))
     return (
       <div className="loading-state" aria-busy="true">
-        Loading your destinations…
+        {t("Loading your destinations…")}
       </div>
     );
   return (
     <>
       {offline && (
         <p className="catalog-mode" role="status">
-          Connection unavailable · showing previously loaded destinations and
-          estimates. Changes are kept on this device.
+          {t(
+            "Connection unavailable · showing previously loaded destinations and estimates. Changes are kept on this device.",
+          )}
         </p>
       )}
       {children}

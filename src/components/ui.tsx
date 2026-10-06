@@ -1,7 +1,7 @@
 import { TravelImage } from "@/components/travel-image";
 import { cityImageProps } from "@/lib/city-image";
 import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/localized-link";
 import { cityById, countryById } from "@/data/travel";
 import { destinationDailyCost } from "@/features/budget/cost-engine";
 import { describeRoute } from "@/features/discovery/routes";
@@ -13,7 +13,9 @@ import {
 import { priceLabels } from "@/types/catalog";
 import { Money } from "@/components/money";
 import type { City, Country } from "@/types/trip";
-export function CountryCard({ country }: { country: Country }) {
+import { getT } from "@/i18n/server";
+export async function CountryCard({ country }: { country: Country }) {
+  const t = await getT();
   const lowest = Math.min(
     ...Object.values(cityById)
       .filter((city) => city.countryId === country.id)
@@ -30,23 +32,25 @@ export function CountryCard({ country }: { country: Country }) {
     <Link className="destination-card" href={`/destinations/${country.id}`}>
       <TravelImage
         src={country.image}
-        alt={`Discover ${country.name}`}
+        alt={t("Discover {country}", { country: country.name })}
         loading="lazy"
       />
       <div className="destination-overlay">
-        <span className="eyebrow light">FIND YOUR WAY TO</span>
+        <span className="eyebrow light">{t("FIND YOUR WAY TO")}</span>
         <h3>
           {country.name}
           <ArrowUpRight size={24} />
         </h3>
         <p>
-          From {<Money value={lowest} />} / day <span>{country.flag}</span>
+          {t("From")} {<Money value={lowest} />} / {t("day")}{" "}
+          <span>{country.flag}</span>
         </p>
       </div>
     </Link>
   );
 }
-export function CityCard({ city }: { city: City }) {
+export async function CityCard({ city }: { city: City }) {
+  const t = await getT();
   return (
     <Link className="city-card" href={`/destinations/cities/${city.slug}`}>
       <div className="card-photo">
@@ -55,7 +59,7 @@ export function CityCard({ city }: { city: City }) {
           loading="lazy"
         />
         <span className="photo-badge">
-          {city.recommendedDays} days recommended
+          {t("{days} days recommended", { days: city.recommendedDays })}
         </span>
       </div>
       <div className="card-body">
@@ -68,7 +72,7 @@ export function CityCard({ city }: { city: City }) {
         <div className="tag-row">
           {city.tags.map((tag) => (
             <span className="tag" key={tag}>
-              {tag}
+              {t(tag.replaceAll("-", " "))}
             </span>
           ))}
         </div>
@@ -85,13 +89,15 @@ export function CityCard({ city }: { city: City }) {
               />
             }
           </strong>
-          <span>/ day · Budget estimate</span>
+          <span>
+            / {t("day")} · {t("Budget estimate")}
+          </span>
         </div>
       </div>
     </Link>
   );
 }
-export function RouteCard({
+export async function RouteCard({
   templateId,
   index = 0,
   preferences = defaultPreferences,
@@ -102,6 +108,7 @@ export function RouteCard({
   preferences?: EstimatePreferences;
   days?: number;
 }) {
+  const t = await getT();
   const route = describeRoute(templateId, preferences, days),
     { trip, cost } = route,
     city = cityById[trip.destinations[0].cityId];
@@ -119,44 +126,50 @@ export function RouteCard({
             new Set(trip.destinations.map((d) => cityById[d.cityId].countryId))
               .size
           }{" "}
-          {route.countries.length === 1 ? "country" : "countries"} · {cost.days}{" "}
-          days
+          {t(route.countries.length === 1 ? "country" : "countries")} ·{" "}
+          {t("{days} days", { days: cost.days })}
         </span>
         <span className="route-number">0{index + 1}</span>
       </div>
       <div className="card-body">
         <h3>
-          {trip.name}
+          {t(trip.name)}
           <ArrowUpRight size={20} />
         </h3>
         <p className="route-path">
           {trip.destinations.map((d) => cityById[d.cityId].name).join(" → ")}
         </p>
         <div className="tag-row">
-          <span className="tag">{priceLabels[route.priceLevel]}</span>
+          <span className="tag">{t(priceLabels[route.priceLevel])}</span>
           {route.tags.slice(0, 2).map((tag) => (
             <span className="tag" key={tag}>
-              {tag}
+              {t(tag.replaceAll("-", " "))}
             </span>
           ))}
         </div>
         <p className="cost-explanation">
-          {route.countries.map((c) => c.name).join(" · ")} · Suggested:{" "}
-          {route.recommendedDuration} days
+          {route.countries.map((c) => c.name).join(" · ")} · {t("Suggested:")}{" "}
+          {t("{days} days", { days: route.recommendedDuration })}
           <br />
           {route.transportSegments.length
             ? route.transportSegments
                 .map(
-                  (s) => `${s.mode} ${Math.round((s.minutes / 60) * 10) / 10}h`,
+                  (s) =>
+                    `${t(s.mode)} ${Math.round((s.minutes / 60) * 10) / 10}h`,
                 )
                 .join(" · ")
-            : "One city, more time to explore"}
+            : t("One city, more time to explore")}
         </p>
         <div className="card-price">
           <div>
             <small>
-              Estimated total · {preferences.travelers} traveler
-              {preferences.travelers > 1 ? "s" : ""} · from {preferences.origin}
+              {t(
+                preferences.travelers > 1
+                  ? "Estimated total · {count} travelers"
+                  : "Estimated total · {count} traveler",
+                { count: preferences.travelers },
+              )}{" "}
+              · {t("from {origin}", { origin: preferences.origin })}
             </small>
             <strong>
               {<Money value={route.low} />}–{<Money value={route.high} />}

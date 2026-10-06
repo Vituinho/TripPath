@@ -17,6 +17,7 @@ import { destinationDailyCost } from "@/features/budget/cost-engine";
 import { useMoney } from "@/components/currency-provider";
 import { styles, type TripDestination } from "@/types/trip";
 import { useCityDetails } from "./use-city-details";
+import { useT } from "@/i18n/client";
 export function CityStop({
   destination,
   index,
@@ -34,6 +35,7 @@ export function CityStop({
   onRemove: () => void;
   onMove: (direction: -1 | 1) => void;
 }) {
+  const t = useT();
   const { money } = useMoney();
   const [expanded, setExpanded] = useState(false),
     city = cityById[destination.cityId];
@@ -43,7 +45,7 @@ export function CityStop({
     return {
       ...a,
       image: detail?.image ?? city.image,
-      description: detail?.description ?? a.category,
+      description: detail?.description ?? t(a.category),
       rating: detail?.rating,
     };
   });
@@ -59,8 +61,8 @@ export function CityStop({
           <h3>{city.name}</h3>
           <p>
             {countryById[city.countryId].flag}{" "}
-            {countryById[city.countryId].name} · {city.recommendedDays} days
-            recommended
+            {countryById[city.countryId].name} ·{" "}
+            {t("{days} days recommended", { days: city.recommendedDays })}
           </p>
         </div>
         <div className="stop-actions">
@@ -68,7 +70,7 @@ export function CityStop({
             className="icon-button"
             disabled={index === 0}
             onClick={() => onMove(-1)}
-            aria-label={`Move ${city.name} earlier`}
+            aria-label={t("Move {city} earlier", { city: city.name })}
           >
             <ArrowUp size={15} />
           </button>
@@ -76,14 +78,14 @@ export function CityStop({
             className="icon-button"
             disabled={index === count - 1}
             onClick={() => onMove(1)}
-            aria-label={`Move ${city.name} later`}
+            aria-label={t("Move {city} later", { city: city.name })}
           >
             <ArrowDown size={15} />
           </button>
           <button
             className="icon-button"
             onClick={onRemove}
-            aria-label={`Remove ${city.name}`}
+            aria-label={t("Remove {city}", { city: city.name })}
           >
             <Trash2 size={15} />
           </button>
@@ -91,40 +93,40 @@ export function CityStop({
       </div>
       <div className="stop-controls">
         <div>
-          <span className="control-label">Time to explore</span>
+          <span className="control-label">{t("Time to explore")}</span>
           <div className="days-control">
             <button
               disabled={destination.days <= 1}
               onClick={() =>
                 onChange(
                   { days: destination.days - 1 },
-                  `One less day in ${city.name}`,
+                  t("One less day in {city}", { city: city.name }),
                 )
               }
-              aria-label={`Reduce days in ${city.name}`}
+              aria-label={t("Reduce days in {city}", { city: city.name })}
             >
               <Minus size={13} />
             </button>
-            <span>{destination.days} days</span>
+            <span>{t("{days} days", { days: destination.days })}</span>
             <button
               disabled={destination.days >= 30}
               onClick={() =>
                 onChange(
                   { days: destination.days + 1 },
-                  `Another day in ${city.name}`,
+                  t("Another day in {city}", { city: city.name }),
                 )
               }
-              aria-label={`Add a day in ${city.name}`}
+              aria-label={t("Add a day in {city}", { city: city.name })}
             >
               <Plus size={13} />
             </button>
           </div>
         </div>
         <div>
-          <span className="control-label">Your travel style</span>
+          <span className="control-label">{t("Your travel style")}</span>
           <div
             className="segmented"
-            aria-label={`Travel style in ${city.name}`}
+            aria-label={t("Travel style in {city}", { city: city.name })}
           >
             {styles.map((style) => (
               <button
@@ -132,18 +134,26 @@ export function CityStop({
                 className={destination.style === style ? "selected" : ""}
                 key={style}
                 onClick={() =>
-                  onChange({ style }, `${city.name}: ${style} style`)
+                  onChange(
+                    { style },
+                    t("{city}: {style} style", {
+                      city: city.name,
+                      style: t(style),
+                    }),
+                  )
                 }
               >
-                {style}
+                {t(style)}
               </button>
             ))}
           </div>
         </div>
         <div className="stop-daily">
-          <span className="control-label">Daily estimate · all travelers</span>
+          <span className="control-label">
+            {t("Daily estimate · all travelers")}
+          </span>
           <strong>{money(destinationDailyCost(destination, travelers))}</strong>
-          <small> / day</small>
+          <small> / {t("day")}</small>
         </div>
       </div>
       <button
@@ -152,8 +162,9 @@ export function CityStop({
         onClick={() => setExpanded(!expanded)}
       >
         <span>
-          Make room for the must-sees · {destination.attractionIds.length}{" "}
-          selected
+          {t("Make room for the must-sees · {count} selected", {
+            count: destination.attractionIds.length,
+          })}
         </span>
         {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
@@ -178,7 +189,10 @@ export function CityStop({
                             )
                           : [...destination.attractionIds, attraction.id],
                       },
-                      `${selected ? "Removed" : "Added"} ${attraction.name}`,
+                      t("{action} {attraction}", {
+                        action: t(selected ? "Removed" : "Added"),
+                        attraction: attraction.name,
+                      }),
                     )
                   }
                 />
@@ -193,15 +207,16 @@ export function CityStop({
                   <p>{attraction.description}</p>
                   <small>
                     {attraction.cost
-                      ? `${money(attraction.cost)} ticket`
-                      : "Free admission"}{" "}
+                      ? t("{amount} ticket", { amount: money(attraction.cost) })
+                      : t("Free admission")}{" "}
                     · {Math.round(attraction.durationMinutes / 30) / 2}h ·{" "}
                     <Star size={9} style={{ display: "inline" }} />{" "}
                     {attraction.rating?.toFixed(1) ?? "—"}
                   </small>
                   <p>
-                    {attraction.category} · {money(attraction.localTransport)}{" "}
-                    local transfer / person
+                    {t(attraction.category)} ·{" "}
+                    {money(attraction.localTransport)}{" "}
+                    {t("local transfer / person")}
                   </p>
                 </div>
               </label>

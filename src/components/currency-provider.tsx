@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { z } from "zod";
+import { useT } from "@/i18n/client";
 import {
   currencies,
   estimatedExchange,
@@ -143,19 +144,28 @@ export function useMoney() {
   };
 }
 export function CurrencySelector() {
+  const t = useT();
   const { currency, exchange, select } = useCurrency();
-  const label =
+  const sourceLabel =
     exchange.source === "live"
       ? "Live"
       : exchange.source === "cached"
         ? "Cached"
         : "Estimated";
-  const description = `${exchange.provider} · ${label}${exchange.stale ? " (stale)" : ""} · ${exchange.updatedAt ? `rates as of ${exchange.updatedAt}` : "no verified update date"}. Display conversion only; your saved budget remains BRL.`;
+  const label = t(sourceLabel);
+  const description = t(
+    "{provider} · {source} · rates as of {updated}. Display conversion only; your saved budget remains BRL.",
+    {
+      provider: exchange.provider,
+      source: label,
+      updated: exchange.updatedAt ?? t("no verified update date"),
+    },
+  );
   return (
     <label className="currency-selector" title={description}>
-      <span className="sr-only">Display currency</span>
+      <span className="sr-only">{t("Display currency")}</span>
       <select
-        aria-label="Display currency"
+        aria-label={t("Display currency")}
         value={currency}
         onChange={(event) => select(event.target.value as Currency)}
       >
@@ -165,7 +175,7 @@ export function CurrencySelector() {
       </select>
       <small>
         {label}
-        {exchange.stale ? " · stale" : ""}
+        {exchange.stale ? ` · ${t("stale")}` : ""}
       </small>
     </label>
   );

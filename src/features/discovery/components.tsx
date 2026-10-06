@@ -1,6 +1,6 @@
 import { TravelImage } from "@/components/travel-image";
 import { cityImageProps } from "@/lib/city-image";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/localized-link";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { countries, countryById } from "@/data/travel";
 import { origins } from "@/data/travel-core";
@@ -15,14 +15,17 @@ import { styles, interests } from "@/types/trip";
 import { Money } from "@/components/money";
 import { preferenceParams, type EstimatePreferences } from "./estimates";
 import type { DiscoveryQuery, queryCatalog } from "./catalog-query";
+import { getLocale, getT } from "@/i18n/server";
+import { localizePath } from "@/i18n/locale";
 export type DestinationResult = ReturnType<typeof queryCatalog>["rows"][number];
-export function DiscoveryCard({
+export async function DiscoveryCard({
   row,
   preferences,
 }: {
   row: DestinationResult;
   preferences: EstimatePreferences;
 }) {
+  const t = await getT();
   const { city } = row,
     country = countryById[city.countryId],
     params = preferenceParams({ ...preferences, days: row.cost.days });
@@ -32,19 +35,17 @@ export function DiscoveryCard({
         className="card-photo"
         href={`/destinations/cities/${city.slug}?${params}`}
       >
-        <TravelImage
-          {...cityImageProps(city, country)}
-          loading="lazy"
-        />
+        <TravelImage {...cityImageProps(city, country)} loading="lazy" />
         <span
           className={`photo-badge price-level price-${row.priceLevel.toLowerCase()}`}
         >
-          {priceLabels[row.priceLevel]}
+          {t(priceLabels[row.priceLevel])}
         </span>
       </Link>
       <div className="card-body">
         <p className="eyebrow">
-          {country.flag} {country.name} · {regionById[city.regionId]?.name}
+          {country.flag} {country.name} ·{" "}
+          {t(regionById[city.regionId]?.name ?? "")}
         </p>
         <h3>
           {city.name}
@@ -52,49 +53,56 @@ export function DiscoveryCard({
         </h3>
         <p>{city.description}</p>
         <div className="tag-row">
-          {city.tags.slice(0, 3).map((t) => (
-            <span className="tag" key={t}>
-              {t.replaceAll("-", " ")}
+          {city.tags.slice(0, 3).map((tag) => (
+            <span className="tag" key={tag}>
+              {t(tag.replaceAll("-", " "))}
             </span>
           ))}
         </div>
         <dl className="destination-facts">
           <div>
-            <dt>Daily estimate · all travelers</dt>
+            <dt>{t("Daily estimate · all travelers")}</dt>
             <dd>
               {<Money value={row.dailyLow} />}–{<Money value={row.dailyHigh} />}
             </dd>
           </div>
           <div>
-            <dt>Suggested stay</dt>
+            <dt>{t("Suggested stay")}</dt>
             <dd>
-              {city.recommendedDays}–{city.recommendedDaysMax} days
+              {city.recommendedDays}–{city.recommendedDaysMax} {t("days")}
             </dd>
           </div>
         </dl>
         <div className="discovery-total">
           <small>
-            {row.cost.days} days · {preferences.travelers} traveler
-            {preferences.travelers > 1 ? "s" : ""} · flights included
+            {t("{days} days · {travelers} travelers · flights included", {
+              days: row.cost.days,
+              travelers: preferences.travelers,
+            })}
           </small>
           <strong>
             {<Money value={row.low} />}–{<Money value={row.high} />}
           </strong>
           <small>
-            From {preferences.origin} · {preferences.style}
+            {t("from {origin} · {style}", {
+              origin: preferences.origin,
+              style: t(preferences.style),
+            })}
           </small>
         </div>
-        <p className="cost-explanation">{row.explanation}</p>
+        <p className="cost-explanation">{t(row.explanation)}</p>
         {row.longestDays !== undefined && (
           <p className="tag">
-            Up to {row.longestDays} days within this budget · capped at 30
+            {t("Up to {days} days within this budget · capped at 30", {
+              days: row.longestDays,
+            })}
           </p>
         )}
         <Link
           href={`/destinations/cities/${city.slug}?${params}`}
           className="text-link"
         >
-          Explore {city.name}
+          {t("Explore {city}", { city: city.name })}
           <ArrowRight size={15} />
         </Link>
       </div>
@@ -120,15 +128,16 @@ export function queryHref(
   );
   return `${path}?${p}`;
 }
-export function BudgetInputs({
+export async function BudgetInputs({
   preferences: p,
 }: {
   preferences: EstimatePreferences;
 }) {
+  const t = await getT();
   return (
     <>
       <label>
-        Origin
+        {t("Origin")}
         <select name="origin" defaultValue={p.origin}>
           {Object.keys(origins).map((o) => (
             <option key={o}>{o}</option>
@@ -136,7 +145,7 @@ export function BudgetInputs({
         </select>
       </label>
       <label>
-        Budget · BRL
+        {t("Budget · BRL")}
         <input
           name="budget"
           type="number"
@@ -147,7 +156,7 @@ export function BudgetInputs({
         />
       </label>
       <label>
-        Trip duration
+        {t("Trip duration")}
         <input
           name="days"
           type="number"
@@ -157,7 +166,7 @@ export function BudgetInputs({
         />
       </label>
       <label>
-        Travelers
+        {t("Travelers")}
         <input
           name="travelers"
           type="number"
@@ -167,17 +176,19 @@ export function BudgetInputs({
         />
       </label>
       <label>
-        Travel style
+        {t("Travel style")}
         <select name="style" defaultValue={p.style}>
           {styles.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} value={s}>
+              {t(s)}
+            </option>
           ))}
         </select>
       </label>
     </>
   );
 }
-export function DiscoveryFilters({
+export async function DiscoveryFilters({
   query: q,
   path = "/explore",
   fixedRegion = false,
@@ -186,9 +197,11 @@ export function DiscoveryFilters({
   path?: string;
   fixedRegion?: boolean;
 }) {
+  const t = await getT();
+  const locale = await getLocale();
   return (
     <div className="discovery-controls">
-      <nav className="collection-nav" aria-label="World regions">
+      <nav className="collection-nav" aria-label={t("World regions")}>
         <Link
           className={`chip ${!q.region ? "selected" : ""}`}
           href={queryHref(fixedRegion ? "/explore" : path, q, {
@@ -197,7 +210,7 @@ export function DiscoveryFilters({
             page: 1,
           })}
         >
-          All
+          {t("All")}
         </Link>
         {regions.map((r) => (
           <Link
@@ -209,11 +222,11 @@ export function DiscoveryFilters({
               page: 1,
             })}
           >
-            {r.name}
+            {t(r.name)}
           </Link>
         ))}
       </nav>
-      <nav className="price-legend" aria-label="Overall trip price levels">
+      <nav className="price-legend" aria-label={t("Overall trip price levels")}>
         {priceLevels.map((level) => (
           <Link
             className={`chip price-level price-${level.toLowerCase()} ${q.levels.includes(level) ? "selected" : ""}`}
@@ -224,26 +237,26 @@ export function DiscoveryFilters({
               page: 1,
             })}
           >
-            {priceLabels[level]}
+            {t(priceLabels[level])}
           </Link>
         ))}
       </nav>
-      <form action={path} className="discovery-form">
+      <form action={localizePath(path, locale)} className="discovery-form">
         {q.region && <input type="hidden" name="region" value={q.region} />}
         <div className="filter-fields">
           <label className="search-field">
-            Search places and routes
+            {t("Search places and routes")}
             <input
               name="q"
-              placeholder="Bangkok, Cheap Europe, Beach…"
+              placeholder={t("Bangkok, Cheap Europe, Beach…")}
               defaultValue={q.q}
             />
           </label>
           <BudgetInputs preferences={q} />
           <label>
-            Country
+            {t("Country")}
             <select name="country" defaultValue={q.country}>
-              <option value="">All countries</option>
+              <option value="">{t("All countries")}</option>
               {countries
                 .filter((c) => !q.region || c.regionId === q.region)
                 .map((c) => (
@@ -254,11 +267,11 @@ export function DiscoveryFilters({
             </select>
           </label>
           <label>
-            Sort by
+            {t("Sort by")}
             <select name="sort" defaultValue={q.sort}>
               {discoverySorts.map((s) => (
                 <option key={s} value={s}>
-                  {sortLabels[s]}
+                  {t(sortLabels[s])}
                 </option>
               ))}
             </select>
@@ -269,11 +282,12 @@ export function DiscoveryFilters({
           open={q.levels.length > 0 || q.interests.length > 0}
         >
           <summary>
-            Price levels & interests {fixedRegion ? "in this region" : ""}
+            {t("Price levels & interests")}
+            {fixedRegion ? ` ${t("in this region")}` : ""}
           </summary>
           <fieldset>
             <legend>
-              Overall trip cost · price is a filter, not a quality score
+              {t("Overall trip cost · price is a filter, not a quality score")}
             </legend>
             <div className="filter-chips">
               {priceLevels.map((l) => (
@@ -284,13 +298,13 @@ export function DiscoveryFilters({
                     value={l}
                     defaultChecked={q.levels.includes(l)}
                   />
-                  {priceLabels[l]}
+                  {t(priceLabels[l])}
                 </label>
               ))}
             </div>
           </fieldset>
           <fieldset>
-            <legend>Your interests</legend>
+            <legend>{t("Your interests")}</legend>
             <div className="filter-chips">
               {interests.map((i) => (
                 <label className="chip" key={i}>
@@ -300,7 +314,7 @@ export function DiscoveryFilters({
                     value={i}
                     defaultChecked={q.interests.includes(i)}
                   />
-                  {i.replaceAll("-", " ")}
+                  {t(i.replaceAll("-", " "))}
                 </label>
               ))}
             </div>
@@ -314,7 +328,7 @@ export function DiscoveryFilters({
               value="1"
               defaultChecked={q.onlyAffordable}
             />{" "}
-            Upper estimate within my budget
+            {t("Upper estimate within my budget")}
           </label>
           <label>
             <input
@@ -323,29 +337,29 @@ export function DiscoveryFilters({
               value="1"
               defaultChecked={q.international}
             />{" "}
-            International trips only
+            {t("International trips only")}
           </label>
         </div>
         <div className="filter-actions">
           <button className="button" type="submit">
-            Find my destinations
+            {t("Find my destinations")}
             <ArrowUpRight size={16} />
           </button>
           <Link className="text-link" href={path}>
-            Reset filters
+            {t("Reset filters")}
           </Link>
           <Link
             className="text-link"
             href={`/price-explorer?${preferenceParams(q)}`}
           >
-            Where can my budget take me?
+            {t("Where can my budget take me?")}
           </Link>
         </div>
       </form>
     </div>
   );
 }
-export function Pagination({
+export async function Pagination({
   query: q,
   path,
   pages,
@@ -356,20 +370,19 @@ export function Pagination({
   pages: number;
   page: number;
 }) {
+  const t = await getT();
   if (pages <= 1) return null;
   return (
-    <nav className="pagination" aria-label="Destination pages">
+    <nav className="pagination" aria-label={t("Destination pages")}>
       {page > 1 && (
         <Link className="chip" href={queryHref(path, q, { page: page - 1 })}>
-          Previous
+          {t("Previous")}
         </Link>
       )}
-      <span>
-        Page {page} of {pages}
-      </span>
+      <span>{t("Page {page} of {pages}", { page, pages })}</span>
       {page < pages && (
         <Link className="chip" href={queryHref(path, q, { page: page + 1 })}>
-          Next 12 destinations
+          {t("Next 12 destinations")}
           <ArrowRight size={14} />
         </Link>
       )}

@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { cityById, countryById } from "@/data/travel-core";
 import { TravelMap } from "@/features/maps/map";
 import type { Trip } from "@/types/trip";
+import { useT } from "@/i18n/client";
 export function RouteMap({
   trip,
   selectedCity,
@@ -12,6 +13,7 @@ export function RouteMap({
   selectedCity?: string;
   onSelectCity?: (id: string) => void;
 }) {
+  const t = useT();
   const [localSelection, setLocalSelection] = useState<string>();
   const [fitVersion, setFitVersion] = useState(0);
   const points = useMemo(
@@ -38,8 +40,8 @@ export function RouteMap({
     <div className="route-map-panel">
       <div className="section-subheading">
         <div>
-          <h3>Your path, on the map.</h3>
-          <p>Select a stop to explore its surroundings.</p>
+          <h3>{t("Your path, on the map.")}</h3>
+          <p>{t("Select a stop to explore its surroundings.")}</p>
         </div>
         <button
           className="chip"
@@ -49,7 +51,7 @@ export function RouteMap({
             setFitVersion(fitVersion + 1);
           }}
         >
-          Fit whole route
+          {t("Fit whole route")}
         </button>
       </div>
       <TravelMap
@@ -66,7 +68,8 @@ export function RouteMap({
               aria-pressed={selected === point.id}
               onClick={() => select(point.id)}
             >
-              {index + 1}. {point.name} · {point.days} days
+              {index + 1}. {point.name} ·{" "}
+              {t("{days} days", { days: point.days })}
             </button>
           </li>
         ))}

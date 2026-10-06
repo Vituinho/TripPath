@@ -3,7 +3,7 @@ import { TravelImage } from "@/components/travel-image";
 import { cityImageProps } from "@/lib/city-image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/localized-link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -24,7 +24,11 @@ import { calculateTrip } from "@/features/budget/cost-engine";
 import { storeTrip } from "@/services/trip-storage";
 import { useMoney } from "@/components/currency-provider";
 import { interests, type Interest, type Trip } from "@/types/trip";
+import { useLocale, useT } from "@/i18n/client";
+import { localizePath } from "@/i18n/locale";
 export function PlanningForm() {
+  const t = useT();
+  const locale = useLocale();
   const { money } = useMoney();
   const [region, setRegion] = useState("");
   const router = useRouter(),
@@ -63,7 +67,7 @@ export function PlanningForm() {
             86400000,
         ) + 1;
     if (days < 3 || days > 30) {
-      setError("Choose a trip between 3 and 30 days.");
+      setError(t("Choose a trip between 3 and 30 days."));
       return;
     }
     setGenerating(true);
@@ -83,7 +87,7 @@ export function PlanningForm() {
         }),
       });
       if (!response.ok)
-        throw new Error("Suggestions could not be generated. Please retry.");
+        throw new Error(t("Suggestions could not be generated. Please retry."));
       const result = (await response.json()) as {
         trips: Trip[];
         catalog: CatalogSnapshot;
@@ -92,7 +96,9 @@ export function PlanningForm() {
       setSuggestions(result.trips);
     } catch (error) {
       setError(
-        error instanceof Error ? error.message : "Suggestions unavailable",
+        error instanceof Error
+          ? t(error.message)
+          : t("Suggestions unavailable"),
       );
       return;
     } finally {
@@ -109,10 +115,12 @@ export function PlanningForm() {
   function open(trip: Trip) {
     try {
       storeTrip(trip);
-      router.push(`/trip/${trip.id}`);
+      router.push(localizePath(`/trip/${trip.id}`, locale));
     } catch {
       setError(
-        "Browser storage isn’t available. Enable it to open and save suggestions.",
+        t(
+          "Browser storage isn’t available. Enable it to open and save suggestions.",
+        ),
       );
     }
   }
@@ -121,19 +129,20 @@ export function PlanningForm() {
       suggestions
         .filter((trip) => compareIds.includes(trip.id))
         .forEach(storeTrip);
-      router.push(`/compare?ids=${compareIds.join(",")}`);
+      router.push(localizePath(`/compare?ids=${compareIds.join(",")}`, locale));
     } catch {
-      setError("Could not save the comparison on this device.");
+      setError(t("Could not save the comparison on this device."));
     }
   }
   return (
     <div className="container page-content">
       <div className="page-heading">
-        <p className="eyebrow">LET’S TURN SOMEDAY INTO A PLAN</p>
-        <h1>What does your next trip look like?</h1>
+        <p className="eyebrow">{t("LET’S TURN SOMEDAY INTO A PLAN")}</p>
+        <h1>{t("What does your next trip look like?")}</h1>
         <p>
-          A few details. A few great routes. A starting point that’s yours to
-          change.
+          {t(
+            "A few details. A few great routes. A starting point that’s yours to change.",
+          )}
         </p>
       </div>
       <div className="plan-layout">
@@ -144,7 +153,7 @@ export function PlanningForm() {
         >
           <div className="form-grid">
             <label className="field">
-              Where are you starting?
+              {t("Where are you starting?")}
               <select {...register("origin")}>
                 {Object.keys(origins).map((origin) => (
                   <option key={origin}>{origin}</option>
@@ -152,7 +161,7 @@ export function PlanningForm() {
               </select>
             </label>
             <label className="field">
-              Trip length · days
+              {t("Trip length · days")}
               <input
                 type="number"
                 min={3}
@@ -164,18 +173,18 @@ export function PlanningForm() {
               )}
             </label>
             <label className="field">
-              Start date · optional
+              {t("Start date · optional")}
               <input type="date" {...register("startDate")} />
             </label>
             <label className="field">
-              End date · optional
+              {t("End date · optional")}
               <input type="date" {...register("endDate")} />
               {errors.endDate && (
                 <span className="field-error">{errors.endDate.message}</span>
               )}
             </label>
             <label className="field">
-              Travelers
+              {t("Travelers")}
               <input
                 type="number"
                 min={1}
@@ -187,7 +196,7 @@ export function PlanningForm() {
               )}
             </label>
             <label className="field">
-              Total budget · BRL
+              {t("Total budget · BRL")}
               <input
                 type="number"
                 min={1000}
@@ -198,27 +207,27 @@ export function PlanningForm() {
               {errors.budget && (
                 <span className="field-error">{errors.budget.message}</span>
               )}
-              <small>For everyone, including flights.</small>
+              <small>{t("For everyone, including flights.")}</small>
             </label>
             <label className="field">
-              Travel style
+              {t("Travel style")}
               <select {...register("style")}>
-                <option>Budget</option>
-                <option>Comfort</option>
-                <option>Premium</option>
+                <option value="Budget">{t("Budget")}</option>
+                <option value="Comfort">{t("Comfort")}</option>
+                <option value="Premium">{t("Premium")}</option>
               </select>
             </label>
             <label className="field">
-              Your kind of pace
+              {t("Your kind of pace")}
               <select {...register("pace")}>
-                <option>Relaxed</option>
-                <option>Balanced</option>
-                <option>Fast</option>
+                <option value="Relaxed">{t("Relaxed")}</option>
+                <option value="Balanced">{t("Balanced")}</option>
+                <option value="Fast">{t("Fast")}</option>
               </select>
             </label>
           </div>
           <div className="form-section">
-            <h3>What draws you in?</h3>
+            <h3>{t("What draws you in?")}</h3>
             <div className="tag-row">
               {interests.map((interest) => (
                 <button
@@ -235,20 +244,20 @@ export function PlanningForm() {
                   }
                 >
                   {selectedInterests.includes(interest) && <Check size={11} />}
-                  {interest}
+                  {t(interest)}
                 </button>
               ))}
             </div>
           </div>
           <div className="form-section">
             <h3>
-              Where in the world?{" "}
+              {t("Where in the world?")}{" "}
               <span className="muted" style={{ fontWeight: 400 }}>
-                Optional · leave open to possibilities
+                {t("Optional · leave open to possibilities")}
               </span>
             </h3>
             <label className="field">
-              Region
+              {t("Region")}
               <select
                 value={region}
                 onChange={(e) => {
@@ -256,7 +265,7 @@ export function PlanningForm() {
                   setCountries([]);
                 }}
               >
-                <option value="">All regions</option>
+                <option value="">{t("All regions")}</option>
                 {regions.map((r) => (
                   <option value={r.id} key={r.id}>
                     {r.name}
@@ -298,42 +307,48 @@ export function PlanningForm() {
             disabled={generating}
           >
             <Sparkles size={16} />
-            Find my possible paths
+            {generating
+              ? t("Finding your possible paths…")
+              : t("Find my possible paths")}
             <ArrowUpRight size={17} />
           </button>
           <p className="estimate-note" style={{ marginTop: 14 }}>
-            Prefer to start with a blank map?{" "}
+            {t("Prefer to start with a blank map?")}{" "}
             <Link className="text-link" href="/plan/builder">
-              Build my own trip →
+              {t("Build my own trip →")}
             </Link>
           </p>
         </form>
         <aside className="plan-aside">
-          <p className="eyebrow">A LITTLE STRUCTURE. A LOT OF FREEDOM.</p>
-          <h2>A plan that leaves room for you.</h2>
+          <p className="eyebrow">
+            {t("A LITTLE STRUCTURE. A LOT OF FREEDOM.")}
+          </p>
+          <h2>{t("A plan that leaves room for you.")}</h2>
           <p>
-            These are starting points, not packages. You can change every city,
-            day, and little detail.
+            {t(
+              "These are starting points, not packages. You can change every city, day, and little detail.",
+            )}
           </p>
           <div className="feature-row">
             <Wallet size={17} />
-            Clear costs, including flights
+            {t("Clear costs, including flights")}
           </div>
           <div className="feature-row">
             <Route size={17} />
-            Thoughtful multi-city routes
+            {t("Thoughtful multi-city routes")}
           </div>
           <div className="feature-row">
             <Compass size={17} />
-            Your interests set the direction
+            {t("Your interests set the direction")}
           </div>
           <TravelImage
             src={photo("photo-1555881400-74d7acaacd8b")}
-            alt="Colorful Lisbon streets"
+            alt={t("Colorful Lisbon streets")}
           />
           <p className="estimate-note">
-            Built with curated seed data and transparent pricing rules. No live
-            bookings or paid APIs.
+            {t(
+              "Built with curated seed data and transparent pricing rules. No live bookings or paid APIs.",
+            )}
           </p>
         </aside>
       </div>
@@ -341,10 +356,12 @@ export function PlanningForm() {
         <section id="suggestions" className="suggestions">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">A FEW WAYS YOUR STORY COULD GO</p>
-              <h2>Your possible paths.</h2>
+              <p className="eyebrow">{t("A FEW WAYS YOUR STORY COULD GO")}</p>
+              <h2>{t("Your possible paths.")}</h2>
               <p>
-                Open one to make it yours, or select two or three to compare.
+                {t(
+                  "Open one to make it yours, or select two or three to compare.",
+                )}
               </p>
             </div>
             <button
@@ -353,14 +370,16 @@ export function PlanningForm() {
               onClick={compare}
             >
               <GitCompareArrows size={15} />
-              Compare ({compareIds.length}/3)
+              {t("Compare ({count}/3)", { count: compareIds.length })}
             </button>
           </div>
           <div className="suggestion-grid">
             {suggestions.map((trip) => {
               const cost = calculateTrip(trip);
               const city = cityById[trip.destinations[0].cityId];
-              const country = countries.find((row) => row.id === city.countryId)!;
+              const country = countries.find(
+                (row) => row.id === city.countryId,
+              )!;
               return (
                 <article className="panel suggestion-card" key={trip.id}>
                   <TravelImage
@@ -376,7 +395,10 @@ export function PlanningForm() {
                       }}
                     >
                       <span className="tag">
-                        {cost.days} days · {trip.destinations.length} cities
+                        {t("{days} days · {cities} cities", {
+                          days: cost.days,
+                          cities: trip.destinations.length,
+                        })}
                       </span>
                       <label
                         style={{
@@ -388,7 +410,7 @@ export function PlanningForm() {
                       >
                         <input
                           type="checkbox"
-                          aria-label={`Compare ${trip.name}`}
+                          aria-label={t("Compare {trip}", { trip: trip.name })}
                           checked={compareIds.includes(trip.id)}
                           disabled={
                             !compareIds.includes(trip.id) &&
@@ -402,10 +424,10 @@ export function PlanningForm() {
                             )
                           }
                         />
-                        Compare
+                        {t("Compare")}
                       </label>
                     </div>
-                    <h3 style={{ marginTop: 15 }}>{trip.name}</h3>
+                    <h3 style={{ marginTop: 15 }}>{t(trip.name)}</h3>
                     <p>
                       {trip.destinations
                         .map((d) => cityById[d.cityId].name)
@@ -418,13 +440,13 @@ export function PlanningForm() {
                       }
                     >
                       {money(Math.abs(cost.remaining))}{" "}
-                      {cost.remaining >= 0 ? "under" : "over"} budget
+                      {t(cost.remaining >= 0 ? "under" : "over")} {t("budget")}
                     </span>
                     <button
                       className="button button-full"
                       onClick={() => open(trip)}
                     >
-                      Make this trip mine
+                      {t("Make this trip mine")}
                       <ArrowUpRight size={15} />
                     </button>
                   </div>

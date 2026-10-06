@@ -20,7 +20,9 @@ import { SourceBadge } from "@/components/source-badge";
 import { generateItinerary } from "@/features/itinerary/schedule";
 import { useMoney } from "@/components/currency-provider";
 import type { CostBreakdown, TransportMode, Trip } from "@/types/trip";
+import { useT } from "@/i18n/client";
 export function Overview({ trip }: { trip: Trip }) {
+  const t = useT();
   const calculateTrip = useCostCalculator();
   const { money } = useMoney();
   const cost = calculateTrip(trip),
@@ -31,12 +33,12 @@ export function Overview({ trip }: { trip: Trip }) {
     <>
       <div className="overview-stats">
         <div className="stat-box">
-          <small>ESTIMATED TRIP COST</small>
+          <small>{t("ESTIMATED TRIP COST")}</small>
           <strong>{money(cost.total)}</strong>
         </div>
         <div className="stat-box">
           <small>
-            {cost.remaining < 0 ? "OVER YOUR BUDGET" : "BUDGET REMAINING"}
+            {t(cost.remaining < 0 ? "OVER YOUR BUDGET" : "BUDGET REMAINING")}
           </small>
           <strong
             style={{
@@ -47,30 +49,33 @@ export function Overview({ trip }: { trip: Trip }) {
           </strong>
         </div>
         <div className="stat-box">
-          <small>TIME TO MAKE MEMORIES</small>
+          <small>{t("TIME TO MAKE MEMORIES")}</small>
           <strong>
-            {cost.days} days · {trip.destinations.length} cities
+            {t("{days} days · {cities} cities", {
+              days: cost.days,
+              cities: trip.destinations.length,
+            })}
           </strong>
         </div>
       </div>
       <div className="detail-list">
+        <span>{t("{count} travelers", { count: trip.travelers })}</span>
+        <span>{t("{pace} pace", { pace: t(trip.pace) })}</span>
         <span>
-          {trip.travelers} traveler{trip.travelers !== 1 && "s"}
-        </span>
-        <span>{trip.pace} pace</span>
-        <span>
-          {[...new Set(trip.destinations.map((d) => d.style))].join(" / ")}{" "}
-          stays
+          {[...new Set(trip.destinations.map((d) => t(d.style)))].join(" / ")}{" "}
+          {t("stays")}
         </span>
         <span>
           {trip.destinations.reduce(
             (sum, d) => sum + d.attractionIds.length,
             0,
           )}{" "}
-          attractions
+          {t("attractions")}
         </span>
       </div>
-      <h2 style={{ fontSize: 26, marginBottom: 20 }}>The journey ahead.</h2>
+      <h2 style={{ fontSize: 26, marginBottom: 20 }}>
+        {t("The journey ahead.")}
+      </h2>
       {trip.destinations.map((destination, index) => (
         <div
           className="panel"
@@ -91,8 +96,11 @@ export function Overview({ trip }: { trip: Trip }) {
               <h3>{cityById[destination.cityId].name}</h3>
               <p>
                 {countryById[cityById[destination.cityId].countryId].flag}{" "}
-                {destination.days} days · {destination.style} ·{" "}
-                {destination.attractionIds.length} attractions
+                {t("{days} days · {style} · {count} attractions", {
+                  days: destination.days,
+                  style: t(destination.style),
+                  count: destination.attractionIds.length,
+                })}
               </p>
             </div>
           </div>
@@ -102,18 +110,18 @@ export function Overview({ trip }: { trip: Trip }) {
               style={{ padding: "15px 0 0", justifyContent: "start" }}
             >
               <ArrowRight size={13} />
-              {cost.segments[index].mode} to{" "}
+              {t(cost.segments[index].mode)} {t("to")}{" "}
               {cityById[cost.segments[index].to].name} ·{" "}
               {duration(cost.segments[index].minutes)} ·{" "}
-              {money(cost.segments[index].cost)} / person
+              {money(cost.segments[index].cost)} / {t("person")}
             </div>
           )}
         </div>
       ))}
       <div className="notice">
         <Info size={15} />
-        {countries.map((id) => countryById[id].name).join(" · ")} · Starting
-        from {trip.origin}
+        {countries.map((id) => countryById[id].name).join(" · ")} ·{" "}
+        {t("Starting from {origin}", { origin: trip.origin })}
       </div>
     </>
   );
@@ -125,33 +133,40 @@ export function ItineraryPanel({
   trip: Trip;
   onSelectCity?: (id: string) => void;
 }) {
+  const t = useT();
   const schedule = generateItinerary(trip);
   return (
     <>
       <div className="section-subheading">
         <div>
-          <h2>A plan for each day.</h2>
-          <p>Selected attractions, visit times, and a little breathing room.</p>
+          <h2>{t("A plan for each day.")}</h2>
+          <p>
+            {t(
+              "Selected attractions, visit times, and a little breathing room.",
+            )}
+          </p>
         </div>
       </div>
       {schedule.unscheduled.length > 0 && (
         <div className="notice error">
-          There isn’t enough time for {schedule.unscheduled.join(", ")}. Add a
-          day or reduce selected attractions.
+          {t(
+            "There isn’t enough time for {attractions}. Add a day or reduce selected attractions.",
+            { attractions: schedule.unscheduled.join(", ") },
+          )}
         </div>
       )}
       {schedule.days.map((day) => (
         <div className="panel itinerary-day" key={day.day}>
           <h3>
-            Day {day.day} · {day.city}
-            <span>{day.date ?? "Dates are flexible"}</span>
+            {t("Day {day} · {city}", { day: day.day, city: day.city })}
+            <span>{day.date ?? t("Dates are flexible")}</span>
           </h3>
           {onSelectCity && (
             <button
               className="text-link map-itinerary-link"
               onClick={() => onSelectCity(day.cityId)}
             >
-              View {day.city} on map →
+              {t("View {city} on map →", { city: day.city })}
             </button>
           )}
           {day.events.map((event, index) => (
@@ -160,10 +175,10 @@ export function ItineraryPanel({
               <div>
                 <strong>{event.name}</strong>
                 <small>
-                  {event.minutes} min
+                  {t("{minutes} min", { minutes: event.minutes })}
                   {event.attractionId
-                    ? " · selected attraction"
-                    : " · flexible time"}
+                    ? ` · ${t("selected attraction")}`
+                    : ` · ${t("flexible time")}`}
                 </small>
               </div>
             </div>
@@ -171,8 +186,9 @@ export function ItineraryPanel({
         </div>
       ))}
       <p className="estimate-note">
-        A suggested schedule, not a reservation. Confirm opening hours and
-        availability before traveling.
+        {t(
+          "A suggested schedule, not a reservation. Confirm opening hours and availability before traveling.",
+        )}
       </p>
     </>
   );
@@ -187,6 +203,7 @@ export function TransportPanel({
   trip: Trip;
   onChange: (key: string, mode: TransportMode) => void;
 }) {
+  const t = useT();
   const calculateTrip = useCostCalculator();
   const { money } = useMoney();
   const cost = calculateTrip(trip);
@@ -194,21 +211,21 @@ export function TransportPanel({
     <>
       <div className="section-subheading">
         <div>
-          <h2>Connect the dots.</h2>
-          <p>Choose how you move. Prices below are per traveler.</p>
+          <h2>{t("Connect the dots.")}</h2>
+          <p>{t("Choose how you move. Prices below are per traveler.")}</p>
         </div>
       </div>
       <div className="panel transport-card">
         <h3>
           <Plane size={17} style={{ display: "inline", marginRight: 9 }} />
-          {trip.origin} → {cityById[trip.destinations[0].cityId].name} · return
-          from {cityById[trip.destinations.at(-1)!.cityId].name}
+          {trip.origin} → {cityById[trip.destinations[0].cityId].name} ·{" "}
+          {t("return from")} {cityById[trip.destinations.at(-1)!.cityId].name}
         </h3>
         <p className="muted" style={{ fontSize: 11, marginTop: 8 }}>
-          International flights · outbound + return
+          {t("International flights · outbound + return")}
         </p>
         <strong>
-          {money(cost.breakdown.flights / trip.travelers)} / person
+          {money(cost.breakdown.flights / trip.travelers)} / {t("person")}
         </strong>
       </div>
       {cost.segments.map((segment) => (
@@ -232,11 +249,13 @@ export function TransportPanel({
                   ) : (
                     <Bus size={15} />
                   )}
-                  {option.mode}
-                  {option.mode === segment.mode && " · selected"}
+                  {t(option.mode)}
+                  {option.mode === segment.mode && ` · ${t("selected")}`}
                 </span>
                 <strong>{money(option.cost)}</strong>
-                <small>{duration(option.minutes)} · seeded estimate</small>
+                <small>
+                  {duration(option.minutes)} · {t("seeded estimate")}
+                </small>
               </button>
             ))}
           </div>
@@ -246,16 +265,18 @@ export function TransportPanel({
   );
 }
 export function HotelsPanel({ trip }: { trip: Trip }) {
+  const t = useT();
   const quotes = useCostQuotes();
   const { money } = useMoney();
   return (
     <>
       <div className="section-subheading">
         <div>
-          <h2>A place to land.</h2>
+          <h2>{t("A place to land.")}</h2>
           <p>
-            Accommodation allowances by city. Choose a style in Your route to
-            adjust.
+            {t(
+              "Accommodation allowances by city. Choose a style in Your route to adjust.",
+            )}
           </p>
         </div>
       </div>
@@ -276,19 +297,24 @@ export function HotelsPanel({ trip }: { trip: Trip }) {
                 size={18}
                 style={{ display: "inline", marginRight: 8 }}
               />
-              {city.name} · {destination.style}
+              {city.name} · {t(destination.style)}
             </h3>
             <p style={{ fontSize: 11, marginTop: 9 }}>
-              {destination.style === "Budget"
-                ? "Simple private room / guesthouse"
-                : destination.style === "Comfort"
-                  ? "Well-located midrange hotel"
-                  : "Upscale boutique hotel"}
+              {t(
+                destination.style === "Budget"
+                  ? "Simple private room / guesthouse"
+                  : destination.style === "Comfort"
+                    ? "Well-located midrange hotel"
+                    : "Upscale boutique hotel",
+              )}
             </p>
             <div className="cost-row">
               <span>
-                {rooms} room{rooms > 1 && "s"} × {nights} nights ×{" "}
-                {money(nightlyPrice)}
+                {t("{rooms} rooms × {nights} nights × {amount}", {
+                  rooms,
+                  nights,
+                  amount: money(nightlyPrice),
+                })}{" "}
               </span>
               <strong>{money(rooms * nights * nightlyPrice)}</strong>
             </div>
@@ -313,7 +339,7 @@ export function HotelsPanel({ trip }: { trip: Trip }) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View {quote.quote.name} →
+                {t("View {name} →", { name: quote.quote.name })}
               </a>
             )}
           </div>
@@ -321,20 +347,22 @@ export function HotelsPanel({ trip }: { trip: Trip }) {
       })}
       <div className="notice">
         <Info size={15} />
-        Accommodation profiles are estimates unless a live or cached hotel quote
-        is shown. Confirm availability before reserving.
+        {t(
+          "Accommodation profiles are estimates unless a live or cached hotel quote is shown. Confirm availability before reserving.",
+        )}
       </div>
     </>
   );
 }
 export function FoodPanel({ trip }: { trip: Trip }) {
+  const t = useT();
   const { money } = useMoney();
   return (
     <>
       <div className="section-subheading">
         <div>
-          <h2>Make time for a good meal.</h2>
-          <p>Daily allowances for meals, snacks, and café stops.</p>
+          <h2>{t("Make time for a good meal.")}</h2>
+          <p>{t("Daily allowances for meals, snacks, and café stops.")}</p>
         </div>
       </div>
       {trip.destinations.map((destination) => {
@@ -347,16 +375,21 @@ export function FoodPanel({ trip }: { trip: Trip }) {
               {city.name}
             </h3>
             <p style={{ fontSize: 11, marginTop: 8 }}>
-              {destination.style === "Budget"
-                ? "Market lunches, bakeries, and casual local dinners."
-                : destination.style === "Comfort"
-                  ? "Neighborhood restaurants, café breaks, and relaxed dinners."
-                  : "Specialty cafés, upscale dining, and a little indulgence."}
+              {t(
+                destination.style === "Budget"
+                  ? "Market lunches, bakeries, and casual local dinners."
+                  : destination.style === "Comfort"
+                    ? "Neighborhood restaurants, café breaks, and relaxed dinners."
+                    : "Specialty cafés, upscale dining, and a little indulgence.",
+              )}
             </p>
             <div className="cost-row">
               <span>
-                {money(rate)} × {destination.days} days × {trip.travelers}{" "}
-                travelers
+                {t("{rate} × {days} days × {travelers} travelers", {
+                  rate: money(rate),
+                  days: destination.days,
+                  travelers: trip.travelers,
+                })}
               </span>
               <strong>{money(rate * destination.days * trip.travelers)}</strong>
             </div>
@@ -367,6 +400,7 @@ export function FoodPanel({ trip }: { trip: Trip }) {
   );
 }
 export function BudgetDetail({ trip }: { trip: Trip }) {
+  const t = useT();
   const calculateTrip = useCostCalculator();
   const { money } = useMoney();
   const cost = calculateTrip(trip),
@@ -382,16 +416,18 @@ export function BudgetDetail({ trip }: { trip: Trip }) {
     ];
   return (
     <div className="panel budget-detail-table">
-      <h2 style={{ fontSize: 27 }}>Every part of your budget.</h2>
+      <h2 style={{ fontSize: 27 }}>{t("Every part of your budget.")}</h2>
       <p style={{ fontSize: 12, marginTop: 12 }}>
-        Your estimates include {trip.travelers} travelers and {cost.nights}{" "}
-        accommodation nights.
+        {t(
+          "Your estimates include {travelers} travelers and {nights} accommodation nights.",
+          { travelers: trip.travelers, nights: cost.nights },
+        )}
       </p>
       <div className="budget-detail-bars">
         {Object.entries(cost.breakdown).map(([key, amount], index) => (
           <span
             key={key}
-            title={`${costLabels[key as keyof CostBreakdown]}: ${money(amount)}`}
+            title={`${t(costLabels[key as keyof CostBreakdown])}: ${money(amount)}`}
             style={{
               width: `${(amount / cost.total) * 100}%`,
               background: colors[index],
@@ -412,7 +448,7 @@ export function BudgetDetail({ trip }: { trip: Trip }) {
                 marginRight: 9,
               }}
             />
-            {costLabels[key as keyof CostBreakdown]}
+            {t(costLabels[key as keyof CostBreakdown])}
             {amount > 0 && (
               <SourceBadge
                 sources={cost.sourceInfo?.[key as keyof CostBreakdown]}
@@ -423,15 +459,15 @@ export function BudgetDetail({ trip }: { trip: Trip }) {
         </div>
       ))}
       <div className="cost-row">
-        <strong>Total estimate</strong>
+        <strong>{t("Total estimate")}</strong>
         <strong>{money(cost.total)}</strong>
       </div>
       <div className="cost-row">
-        <span>Your budget</span>
+        <span>{t("Your budget")}</span>
         <strong>{money(trip.budget)}</strong>
       </div>
       <div className="cost-row">
-        <span>{cost.remaining >= 0 ? "Remaining" : "Over budget"}</span>
+        <span>{t(cost.remaining >= 0 ? "Remaining" : "Over budget")}</span>
         <strong>{money(Math.abs(cost.remaining))}</strong>
       </div>
     </div>

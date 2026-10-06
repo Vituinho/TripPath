@@ -2,7 +2,7 @@
 import { TravelImage } from "@/components/travel-image";
 import { cityImageProps } from "@/lib/city-image";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { LocalizedLink as Link } from "@/components/localized-link";
 import { Copy, GitCompareArrows, Plus, Trash2 } from "lucide-react";
 import { cityById, countryById } from "@/data/travel-core";
 import { calculateTrip as calculateEstimate } from "@/features/budget/cost-engine";
@@ -15,7 +15,9 @@ import {
 } from "@/services/trip-storage";
 import { EmptyState } from "@/components/empty-state";
 import type { Trip } from "@/types/trip";
+import { useT } from "@/i18n/client";
 export function TripsLibrary() {
+  const t = useT();
   const calculateTrip = (trip: Trip) =>
     trip.costSnapshot ?? calculateEstimate(trip);
   const { money } = useMoney();
@@ -29,22 +31,26 @@ export function TripsLibrary() {
     syncTrips()
       .catch((error) =>
         setNotice(
-          error instanceof Error ? error.message : "Could not sync trips.",
+          error instanceof Error
+            ? t(error.message)
+            : t("Could not sync trips."),
         ),
       )
       .finally(() => setReady(true));
-  }, []);
+  }, [t]);
   async function duplicate(trip: Trip) {
     try {
       await persistTrip({
         ...trip,
         id: crypto.randomUUID(),
-        name: `${trip.name.slice(0, 85)} (copy)`,
+        name: `${trip.name.slice(0, 85)} (${t("copy")})`,
       });
-      setNotice("A fresh copy is ready to make your own.");
+      setNotice(t("A fresh copy is ready to make your own."));
     } catch (error) {
       setNotice(
-        error instanceof Error ? error.message : "Could not duplicate trip.",
+        error instanceof Error
+          ? t(error.message)
+          : t("Could not duplicate trip."),
       );
     }
   }
@@ -55,10 +61,10 @@ export function TripsLibrary() {
       await deleteTrip(pendingDelete.id);
       setSelected(selected.filter((id) => id !== pendingDelete.id));
       setPendingDelete(null);
-      setNotice("Trip deleted.");
+      setNotice(t("Trip deleted."));
     } catch (error) {
       setNotice(
-        error instanceof Error ? error.message : "Could not delete trip.",
+        error instanceof Error ? t(error.message) : t("Could not delete trip."),
       );
     } finally {
       setBusy(false);
@@ -68,15 +74,17 @@ export function TripsLibrary() {
     <div className="container page-content">
       <div className="section-heading">
         <div className="page-heading" style={{ marginBottom: 0 }}>
-          <p className="eyebrow">YOUR IDEAS, GOING PLACES</p>
-          <h1>Trips to look forward to.</h1>
+          <p className="eyebrow">{t("YOUR IDEAS, GOING PLACES")}</p>
+          <h1>{t("Trips to look forward to.")}</h1>
           <p>
-            Saved drafts, future adventures, and paths you can keep shaping.
+            {t(
+              "Saved drafts, future adventures, and paths you can keep shaping.",
+            )}
           </p>
         </div>
         <Link className="button" href="/plan">
           <Plus size={16} />
-          Plan another trip
+          {t("Plan another trip")}
         </Link>
       </div>
       {notice && (
@@ -86,7 +94,7 @@ export function TripsLibrary() {
       )}
       {trips.length > 0 && (
         <div className="comparison-bar">
-          <span>Select 2 or 3 trips to see their differences.</span>
+          <span>{t("Select 2 or 3 trips to see their differences.")}</span>
           <Link
             className="button button-outline button-small"
             aria-disabled={selected.length < 2}
@@ -100,7 +108,7 @@ export function TripsLibrary() {
             style={{ opacity: selected.length < 2 ? 0.5 : 1 }}
           >
             <GitCompareArrows size={14} />
-            Compare ({selected.length}/3)
+            {t("Compare ({count}/3)", { count: selected.length })}
           </Link>
         </div>
       )}
@@ -111,7 +119,7 @@ export function TripsLibrary() {
             description="Plan a trip and save it. Your cities, budget, and daily itinerary will be waiting when you return."
           />
         ) : (
-          <div className="loading-state">Loading your saved trips…</div>
+          <div className="loading-state">{t("Loading your saved trips…")}</div>
         )
       ) : (
         <div className="trip-list">
@@ -129,7 +137,10 @@ export function TripsLibrary() {
               <article className="panel saved-trip" key={trip.id}>
                 {leadCity && (
                   <TravelImage
-                    {...cityImageProps(leadCity, countryById[leadCity.countryId])}
+                    {...cityImageProps(
+                      leadCity,
+                      countryById[leadCity.countryId],
+                    )}
                     alt=""
                     loading="lazy"
                   />
@@ -148,9 +159,9 @@ export function TripsLibrary() {
                           : [...selected, trip.id],
                       )
                     }
-                    aria-label={`Compare ${trip.name}`}
+                    aria-label={t("Compare {trip}", { trip: trip.name })}
                   />
-                  Compare
+                  {t("Compare")}
                 </label>
                 <div className="card-body">
                   <div
@@ -161,9 +172,12 @@ export function TripsLibrary() {
                     }}
                   >
                     <p className="eyebrow">
-                      {cost.days} DAYS · {trip.travelers} TRAVELERS
+                      {t("{days} DAYS · {travelers} TRAVELERS", {
+                        days: cost.days,
+                        travelers: trip.travelers,
+                      })}
                     </p>
-                    <span className="tag">Draft</span>
+                    <span className="tag">{t("Draft")}</span>
                   </div>
                   <h3>{trip.name}</h3>
                   <p>
@@ -176,26 +190,26 @@ export function TripsLibrary() {
                     }
                   >
                     {money(Math.abs(cost.remaining))}{" "}
-                    {cost.remaining >= 0 ? "under" : "over"} budget
+                    {t(cost.remaining >= 0 ? "under" : "over")} {t("budget")}
                   </p>
                   <div className="trip-card-actions">
                     <Link
                       className="button button-small"
                       href={`/trip/${trip.id}`}
                     >
-                      Open trip
+                      {t("Open trip")}
                     </Link>
                     <button
                       className="icon-button"
                       onClick={() => duplicate(trip)}
-                      aria-label={`Duplicate ${trip.name}`}
+                      aria-label={t("Duplicate {trip}", { trip: trip.name })}
                     >
                       <Copy size={17} />
                     </button>
                     <button
                       className="icon-button"
                       onClick={() => setPendingDelete(trip)}
-                      aria-label={`Delete ${trip.name}`}
+                      aria-label={t("Delete {trip}", { trip: trip.name })}
                     >
                       <Trash2 size={17} />
                     </button>
@@ -214,9 +228,13 @@ export function TripsLibrary() {
           aria-labelledby="delete-title"
         >
           <div className="panel">
-            <h3 id="delete-title">Delete {pendingDelete.name}?</h3>
+            <h3 id="delete-title">
+              {t("Delete {trip}?", { trip: pendingDelete.name })}
+            </h3>
             <p>
-              This removes the trip from your device and the connected database.
+              {t(
+                "This removes the trip from your device and the connected database.",
+              )}
             </p>
             <div>
               <button
@@ -224,14 +242,14 @@ export function TripsLibrary() {
                 onClick={() => setPendingDelete(null)}
                 disabled={busy}
               >
-                Keep trip
+                {t("Keep trip")}
               </button>
               <button
                 className="button danger-button"
                 onClick={remove}
                 disabled={busy}
               >
-                {busy ? "Deleting…" : "Delete trip"}
+                {busy ? t("Deleting…") : t("Delete trip")}
               </button>
             </div>
           </div>
