@@ -27,6 +27,13 @@ const coreCitySelect = {
   countryId: true,
   name: true,
   image: true,
+  imageAlt: true,
+  imageAttribution: true,
+  imageSource: true,
+  imageSourceUrl: true,
+  imageLicense: true,
+  imageLicenseUrl: true,
+  imageFocalPoint: true,
   recommendedDays: true,
   recommendedDaysMax: true,
   latitude: true,
@@ -59,6 +66,13 @@ type CityRow = {
   slug: string;
   name: string;
   image: string;
+  imageAlt: string;
+  imageAttribution: string;
+  imageSource: string;
+  imageSourceUrl: string;
+  imageLicense: string;
+  imageLicenseUrl: string;
+  imageFocalPoint: string;
   recommendedDays: number;
   recommendedDaysMax: number;
   latitude: number;
@@ -105,7 +119,7 @@ export interface CatalogData {
 }
 let pending: Promise<CatalogData> | undefined;
 export async function loadCatalog(): Promise<CatalogData> {
-  const cached = await publicCache.get<CatalogData>("catalog:pricing:v2");
+  const cached = await publicCache.get<CatalogData>("catalog:pricing:v3");
   if (cached && cached.expiresAt > Date.now()) {
     installCatalog(cached.value.snapshot);
     installRichCatalog({
@@ -198,7 +212,7 @@ export async function loadCatalog(): Promise<CatalogData> {
       if (!(error instanceof Error)) throw error;
     }
     await publicCache.set(
-      "catalog:pricing:v2",
+      "catalog:pricing:v3",
       data,
       data.mode === "database" ? cacheTTL.catalog : cacheTTL.developmentCatalog,
     );
@@ -312,6 +326,13 @@ export function scopeCatalog(
           priceLevel,
           name,
           image,
+          imageAlt,
+          imageAttribution,
+          imageSource,
+          imageSourceUrl,
+          imageLicense,
+          imageLicenseUrl,
+          imageFocalPoint,
           recommendedDays,
           recommendedDaysMax,
           attractionsAverage,
@@ -331,6 +352,13 @@ export function scopeCatalog(
           priceLevel,
           name,
           image,
+          imageAlt,
+          imageAttribution,
+          imageSource,
+          imageSourceUrl,
+          imageLicense,
+          imageLicenseUrl,
+          imageFocalPoint,
           recommendedDays,
           recommendedDaysMax,
           attractionsAverage,

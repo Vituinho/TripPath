@@ -1,5 +1,6 @@
 "use client";
 import { TravelImage } from "@/components/travel-image";
+import { cityImageProps } from "@/lib/city-image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Copy, GitCompareArrows, Plus, Trash2 } from "lucide-react";
@@ -116,6 +117,9 @@ export function TripsLibrary() {
         <div className="trip-list">
           {trips.map((trip) => {
             const cost = calculateTrip(trip),
+              leadCity = trip.destinations[0]
+                ? cityById[trip.destinations[0].cityId]
+                : undefined,
               countries = [
                 ...new Set(
                   trip.destinations.map((d) => cityById[d.cityId].countryId),
@@ -123,10 +127,11 @@ export function TripsLibrary() {
               ];
             return (
               <article className="panel saved-trip" key={trip.id}>
-                {trip.destinations[0] && (
+                {leadCity && (
                   <TravelImage
-                    src={cityById[trip.destinations[0].cityId].image}
+                    {...cityImageProps(leadCity, countryById[leadCity.countryId])}
                     alt=""
+                    loading="lazy"
                   />
                 )}
                 <label className="compare-check">

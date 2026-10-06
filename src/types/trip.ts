@@ -44,6 +44,13 @@ export interface City {
   name: string;
   description: string;
   image: string;
+  imageAlt: string;
+  imageAttribution: string;
+  imageSource: string;
+  imageSourceUrl: string;
+  imageLicense: string;
+  imageLicenseUrl: string;
+  imageFocalPoint: string;
   recommendedDays: number;
   recommendedDaysMax: number;
   attractionsAverage: number;

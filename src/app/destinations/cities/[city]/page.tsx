@@ -1,6 +1,7 @@
 import { loadCatalog, getCities } from "@/services/catalog-repository";
 import { connection } from "next/server";
 import { TravelImage } from "@/components/travel-image";
+import { cityImageProps } from "@/lib/city-image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cityById, countryById, cityAttractions } from "@/data/travel";
@@ -21,6 +22,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ city: string }>;
 }) {
+  await connection();
   await loadCatalog();
   const { city } = await params;
   return { title: cityById[city]?.name ?? "Destination" };
@@ -47,7 +49,12 @@ export default async function CityPage({
   return (
     <div className="container page-content">
       <div className="country-hero">
-        <TravelImage src={city.image} alt={city.name} />
+        <TravelImage
+          {...cityImageProps(city, country)}
+          loading="eager"
+          fetchPriority="high"
+          sizes="100vw"
+        />
         <div>
           <Link className="eyebrow light" href={`/explore/${city.regionId}`}>
             {regionById[city.regionId].name} / {country.name}
@@ -160,7 +167,11 @@ export default async function CityPage({
           {places.map((a) => (
             <article className="city-card" key={a.id}>
               <div className="card-photo">
-                <TravelImage src={a.image} alt={a.name} loading="lazy" />
+                <TravelImage
+                  {...cityImageProps(city, country)}
+                  loading="lazy"
+                  sizes="(max-width: 600px) 100vw, 33vw"
+                />
               </div>
               <div className="card-body">
                 <p className="eyebrow">

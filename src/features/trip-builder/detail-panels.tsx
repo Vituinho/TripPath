@@ -1,4 +1,5 @@
 import { TravelImage } from "@/components/travel-image";
+import { cityImageProps } from "@/lib/city-image";
 import {
   ArrowRight,
   BedDouble,
@@ -78,7 +79,14 @@ export function Overview({ trip }: { trip: Trip }) {
         >
           <div className="stop-top">
             <span className="stop-number">{index + 1}</span>
-            <TravelImage src={cityById[destination.cityId].image} alt="" />
+            <TravelImage
+              {...cityImageProps(
+                cityById[destination.cityId],
+                countryById[cityById[destination.cityId].countryId],
+              )}
+              alt=""
+              sizes="72px"
+            />
             <div>
               <h3>{cityById[destination.cityId].name}</h3>
               <p>

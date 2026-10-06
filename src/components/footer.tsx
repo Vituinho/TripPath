@@ -11,6 +11,7 @@ export function Footer() {
         <div>
           <Link href="/explore">Explore</Link>
           <Link href="/trips">My trips</Link>
+          <Link href="/image-credits">Image credits</Link>
           <span>Made for the journey · {new Date().getFullYear()}</span>
         </div>
       </div>

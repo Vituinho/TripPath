@@ -73,7 +73,9 @@ export default async function Home() {
             className="hero-photo"
             src={photo("photo-1539037116277-4db20889f2d4")}
             alt="Barcelona rooftops and the Mediterranean in warm afternoon light"
+            loading="eager"
             fetchPriority="high"
+            sizes="(max-width: 950px) 100vw, 50vw"
           />
           <div className="photo-caption">
             <MapPin size={15} /> Barcelona, Spain{" "}

@@ -260,6 +260,35 @@ img {
   object-fit: cover;
   background: var(--soft);
 }
+.travel-image-frame {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.travel-image-frame > img {
+  width: 100%;
+  height: 100%;
+}
+.photo-credit {
+  position: absolute;
+  z-index: 3;
+  right: 7px;
+  bottom: 7px;
+  max-width: calc(100% - 14px);
+  overflow: hidden;
+  padding: 4px 6px;
+  border-radius: 3px;
+  background: #14291fd9;
+  color: #fff;
+  font-size: 8px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
 h1,
 h2,
 h3,
@@ -1302,7 +1331,11 @@ select:focus {
 .plan-aside img {
   height: 190px;
   border-radius: 8px;
+}
+.plan-aside > .travel-image-frame {
+  height: 190px;
   margin-top: 26px;
+  border-radius: 8px;
 }
 .feature-row {
   display: flex;
@@ -1327,6 +1360,9 @@ select:focus {
   padding: 0;
 }
 .suggestion-card img {
+  height: 175px;
+}
+.suggestion-card > .travel-image-frame {
   height: 175px;
 }
 .suggestion-card .card-body > strong {
@@ -1600,8 +1636,9 @@ select:focus {
 .add-city-card.selected-city {
   border-color: #89a16c;
 }
-.add-city-card > img {
+.add-city-card > .travel-image-frame {
   height: 135px;
+  flex: 0 0 auto;
 }
 .add-city-card .card-body {
   padding: 16px;
@@ -1655,9 +1692,10 @@ select:focus {
   font-size: 12px;
   color: var(--brand);
 }
-.stop-top > img {
+.stop-top > .travel-image-frame {
   height: 58px;
   width: 72px;
+  flex: 0 0 72px;
   border-radius: 5px;
 }
 .stop-top h3 {
@@ -1768,6 +1806,12 @@ select:focus {
 .attraction-choice img {
   height: 42px;
   width: 45px;
+  border-radius: 4px;
+}
+.attraction-choice > .travel-image-frame {
+  height: 42px;
+  width: 45px;
+  flex: 0 0 45px;
   border-radius: 4px;
 }
 .attraction-choice strong {
@@ -1999,8 +2043,59 @@ select:focus {
   overflow: hidden;
   position: relative;
 }
-.saved-trip > img {
+.saved-trip > .travel-image-frame {
   height: 165px;
+}
+.image-credits-heading {
+  margin-bottom: 24px;
+}
+.image-credit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.image-credit-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.image-credit-photo {
+  display: block;
+  width: 120px;
+  height: 82px;
+  flex: 0 0 120px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.image-credit-details {
+  min-width: 0;
+}
+.image-credit-details h2 {
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+.image-credit-details p {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.image-credit-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-top: 4px;
+  font-size: 10px;
+}
+.image-credit-links a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .saved-trip .compare-check {
   position: absolute;
@@ -2390,6 +2485,9 @@ select:focus {
   .suggestion-card img {
     height: 100%;
   }
+  .suggestion-card > .travel-image-frame {
+    height: 100%;
+  }
   .builder-layout {
     grid-template-columns: minmax(0, 1fr) 245px;
     gap: 15px;
@@ -2407,7 +2505,7 @@ select:focus {
     display: grid;
     grid-template-columns: 125px 1fr;
   }
-  .add-city-card > img {
+  .add-city-card > .travel-image-frame {
     height: 100%;
   }
   .builder-top {
@@ -2429,7 +2527,7 @@ select:focus {
   .builder-title-input {
     font-size: 28px;
   }
-  .stop-top > img {
+  .stop-top > .travel-image-frame {
     display: none;
   }
   .stop-controls > .stop-daily {
@@ -2764,6 +2862,9 @@ select:focus {
     display: block;
   }
   .suggestion-card img {
+    height: 165px;
+  }
+  .suggestion-card > .travel-image-frame {
     height: 165px;
   }
   .panel {

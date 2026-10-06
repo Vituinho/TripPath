@@ -26,6 +26,13 @@ export const catalogSchema = z.object({
         priceLevel: z.enum(priceLevels),
         name: z.string(),
         image: z.string(),
+        imageAlt: z.string(),
+        imageAttribution: z.string(),
+        imageSource: z.string(),
+        imageSourceUrl: z.string(),
+        imageLicense: z.string(),
+        imageLicenseUrl: z.string(),
+        imageFocalPoint: z.string(),
         recommendedDays: z.number().int().positive(),
         recommendedDaysMax: z.number().int().positive(),
         attractionsAverage: amount,
@@ -96,7 +103,7 @@ export const catalogResponseSchema = z.object({
   pages: z.number().int().positive(),
   mode: z.string(),
 });
-const storageKey = "trippath-public-catalog-v1";
+const storageKey = "trippath-public-catalog-v2";
 const storedSchema = z.object({
   savedAt: z.number().finite(),
   catalog: catalogSchema,

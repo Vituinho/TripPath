@@ -1,5 +1,6 @@
 "use client";
 import { TravelImage } from "@/components/travel-image";
+import { cityImageProps } from "@/lib/city-image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -358,11 +359,13 @@ export function PlanningForm() {
           <div className="suggestion-grid">
             {suggestions.map((trip) => {
               const cost = calculateTrip(trip);
+              const city = cityById[trip.destinations[0].cityId];
+              const country = countries.find((row) => row.id === city.countryId)!;
               return (
                 <article className="panel suggestion-card" key={trip.id}>
                   <TravelImage
-                    src={cityById[trip.destinations[0].cityId].image}
-                    alt={cityById[trip.destinations[0].cityId].name}
+                    {...cityImageProps(city, country)}
+                    loading="lazy"
                   />
                   <div className="card-body">
                     <div

@@ -12,6 +12,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
+    "catalog:images:resolve": "tsx scripts/resolve-city-images.ts",
     "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {

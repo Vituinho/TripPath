@@ -13,6 +13,7 @@ import { classifyPrice } from "@/features/budget/price-levels";
 import { createMockTravelProvider } from "@/services/travel-provider";
 import { globalRouteTemplates, globalTransport } from "./global/routes";
 import type { Trip } from "@/types/trip";
+import cityImages from "./city-images.json";
 
 export const photo = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=85`;
@@ -417,6 +418,13 @@ const europeanCities: City[] = cityRows.map(
         : id === "venice"
           ? photo("photo-1514890547357-a9ee288728e0")
           : photos[countryId as keyof typeof photos],
+    imageAlt: `View of ${name}, ${countryId}`,
+    imageAttribution: "",
+    imageSource: "",
+    imageSourceUrl: "",
+    imageLicense: "",
+    imageLicenseUrl: "",
+    imageFocalPoint: "50% 50%",
     rates: {
       Budget: {
         accommodation: Math.round(230 * factor),
@@ -947,11 +955,29 @@ const europeanAttractions: Attraction[] = europeanCities.flatMap((city) =>
 );
 export const countries: Country[] = [...europeanCountries, ...worldCountries];
 const global = globalCatalog(europeanCountries);
-const rawCities: City[] = [...europeanCities, ...global.cities];
+const rawCities: City[] = [...europeanCities, ...global.cities].map((city) => {
+  const image = cityImages[city.id as keyof typeof cityImages];
+  if (!image)
+    throw new Error(`Missing verified destination image for ${city.name}`);
+  return {
+    ...city,
+    image: image.url,
+    imageAlt: image.alt,
+    imageAttribution: image.attribution,
+    imageSource: image.source,
+    imageSourceUrl: image.sourceUrl,
+    imageLicense: image.license,
+    imageLicenseUrl: image.licenseUrl,
+    imageFocalPoint: "50% 50%",
+  };
+});
 export const attractions: Attraction[] = [
   ...europeanAttractions,
   ...global.attractions,
-];
+].map((attraction) => ({
+  ...attraction,
+  image: rawCities.find((city) => city.id === attraction.cityId)!.image,
+}));
 export const flightProfiles = { ...europeanFlightProfiles, ...worldFlights };
 const referenceCatalog = {
   cities: Object.fromEntries(rawCities.map((c) => [c.id, c])),

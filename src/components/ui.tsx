@@ -1,4 +1,5 @@
 import { TravelImage } from "@/components/travel-image";
+import { cityImageProps } from "@/lib/city-image";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { cityById, countryById } from "@/data/travel";
@@ -49,7 +50,10 @@ export function CityCard({ city }: { city: City }) {
   return (
     <Link className="city-card" href={`/destinations/cities/${city.slug}`}>
       <div className="card-photo">
-        <TravelImage src={city.image} alt={city.name} loading="lazy" />
+        <TravelImage
+          {...cityImageProps(city, countryById[city.countryId])}
+          loading="lazy"
+        />
         <span className="photo-badge">
           {city.recommendedDays} days recommended
         </span>
@@ -106,7 +110,10 @@ export function RouteCard({
   return (
     <Link className="route-card" href={`/plan/builder?${params}`}>
       <div className="card-photo">
-        <TravelImage src={city.image} alt={city.name} loading="lazy" />
+        <TravelImage
+          {...cityImageProps(city, countryById[city.countryId])}
+          loading="lazy"
+        />
         <span className="photo-badge">
           {
             new Set(trip.destinations.map((d) => cityById[d.cityId].countryId))

@@ -57,6 +57,13 @@ model City {
   name                   String
   description            String
   image                  String
+  imageAlt               String @default("")
+  imageAttribution       String @default("")
+  imageSource            String @default("")
+  imageSourceUrl         String @default("")
+  imageLicense           String @default("")
+  imageLicenseUrl        String @default("")
+  imageFocalPoint        String @default("50% 50%")
   recommendedDays        Int
   slug                   String                    @unique
   recommendedDaysMax     Int                       @default(5)

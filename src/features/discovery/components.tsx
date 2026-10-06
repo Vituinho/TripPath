@@ -1,4 +1,5 @@
 import { TravelImage } from "@/components/travel-image";
+import { cityImageProps } from "@/lib/city-image";
 import Link from "next/link";
 import { ArrowUpRight, ArrowRight } from "lucide-react";
 import { countries, countryById } from "@/data/travel";
@@ -31,7 +32,10 @@ export function DiscoveryCard({
         className="card-photo"
         href={`/destinations/cities/${city.slug}?${params}`}
       >
-        <TravelImage src={city.image} alt={city.name} loading="lazy" />
+        <TravelImage
+          {...cityImageProps(city, country)}
+          loading="lazy"
+        />
         <span
           className={`photo-badge price-level price-${row.priceLevel.toLowerCase()}`}
         >

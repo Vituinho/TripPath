@@ -1,5 +1,6 @@
 "use client";
 import { TravelImage } from "@/components/travel-image";
+import { cityImageProps } from "@/lib/city-image";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -398,7 +399,10 @@ function Builder({
               className={`add-city-card ${selected ? "selected-city" : ""}`}
               key={city.id}
             >
-              <TravelImage src={city.image} alt={city.name} loading="lazy" />
+              <TravelImage
+                {...cityImageProps(city, countryById[city.countryId])}
+                loading="lazy"
+              />
               <div className="card-body">
                 <p className="eyebrow">
                   {countryById[city.countryId].flag}{" "}
